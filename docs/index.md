@@ -10,14 +10,12 @@ Unofficial Python API wrapper for **Silver Palace** (Elementa Games) web endpoin
 ## Features
 
 - **Sync and async clients** — `SilverClient` (built on `requests`) and
-  `SilverAsyncClient` (built on `httpx`) expose the same methods and share one core
-  implementation in `silverpalace._base`.
-- **Automatic cookie handling** — sliding `Set-Cookie` updates (especially
-  `passportLogin` on `login.elementagames.com`) stay in the session and, when a
-  `cookie_file` is configured, are written back to disk after every request.
-- **Encrypted transport** — login/passport calls use the same ECDH (P-256) + SHA-256 +
-  AES-256-GCM envelope as Elementa's web SDK.
-- **Gift codes** — redeem a code and page through gift history for a game role.
+  `SilverAsyncClient` (built on `httpx`) expose the same methods.
+- **Cookie-based sign-in** — reuse the cookies of an already signed-in Elementa web
+  session. Cookies the server refreshes stay up to date in the session and, when a
+  `cookie_file` is configured, are written back to disk automatically.
+- **Game roles and gift codes** — list the roles linked to your account, redeem a
+  gift code and page through gift history.
 - **Typed models and a small exception hierarchy** rooted at `SilverPalaceError`.
 
 ## Requirements
@@ -84,16 +82,13 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-## What's in the package
+## What you can import
 
-| Module | Contents |
+| Import | Contents |
 | --- | --- |
-| `silverpalace.client` | `SilverClient` — synchronous client backed by `requests` |
-| `silverpalace.async_client` | `SilverAsyncClient` — asynchronous client backed by `httpx` |
-| `silverpalace._base` | Shared core: constants, cookie helpers, payload builders, response parsers |
-| `silverpalace.crypto` | ECDH P-256 + SHA-256 + AES-256-GCM wire codec |
-| `silverpalace.models` | `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult` |
-| `silverpalace.errors` | `SilverPalaceError`, `CryptoError`, `APIError`, `AuthError`, `RoleQueryError`, `ExchangeError` |
+| `from silverpalace import SilverClient, SilverAsyncClient` | Synchronous and asynchronous clients |
+| `from silverpalace import TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | Response models |
+| `from silverpalace import SilverPalaceError, APIError, AuthError, RoleQueryError, ExchangeError, CryptoError` | Exceptions |
 
 The package is `silverpalace` while the project is named `silver.py`:
 
@@ -103,13 +98,16 @@ from silverpalace import SilverClient  # package import name
 
 ## Documentation
 
-- [Authentication & Cookies](authentication.md) — which cookies are needed and how they
-  are stored and refreshed.
-- [Sync & Async Clients](client.md) — constructor parameters, lifecycle and cookie
-  helpers for both clients.
-- [API Features](features.md) — `fetch_current_token`, `get_roles`, `redeem_code` and
-  `get_gift_history` in detail.
-- [Encryption](encryption.md) — the ECDH + AES-GCM protocol and the functions that
-  implement it.
-- [Models & Errors](models-and-errors.md) — every dataclass field and the exception
+- [Authentication](authentication.md) — which cookies are needed and how to pass them
+  to a client.
+- [Clients](client.md) — constructor parameters, lifecycle and cookie helpers for both
+  clients.
+- Guides:
+    - [Refreshing Tokens](api/fetch-current-token.md) — turn your cookies into a game
+      session token.
+    - [Listing Characters](api/get-roles.md) — see the game roles linked to your
+      account.
+    - [Redeeming a Gift Code](api/redeem-code.md) — enter a gift code.
+    - [Checking Gift History](api/get-gift-history.md) — page through redeemed gifts.
+- [Models & Errors](models-and-errors.md) — every model field and the exception
   hierarchy.

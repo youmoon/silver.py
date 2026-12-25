@@ -1,29 +1,23 @@
-# Authentication & Cookies
+# Authentication
 
-silver.py does not implement a username/password login flow. Instead it authenticates
-with the **cookies of an already signed-in Elementa web session**, the same way the
-official Silver Palace website does. Cookies are attached to the underlying
-`requests.Session` / `httpx.AsyncClient`, and the client keeps them up to date as the
-server sends sliding `Set-Cookie` updates.
+silver.py doesn't log in with an ID and password. Instead it uses the **cookies of a
+browser session that is already signed in** to the Elementa / Silver Palace website —
+the same cookies the official site relies on. Pass them to a client once and the
+library keeps them up to date as the server refreshes them.
 
-## Cookies used
+## Cookies you need
 
-| Cookie | Domain the client sets | Required | Purpose |
-| --- | --- | --- | --- |
-| `passportLogin` | `.elementagames.com` | Yes, for the encrypted login/passport calls | Session credential for `login.elementagames.com`. `fetch_current_token` exchanges it for active game tokens. |
-| `he_passport_device_id` | `.elementagames.com` | Recommended | Device identifier. Used as `udid` in `fetchCurrentToken` and stored on `client.udid`. |
-| `silver_website_session` | `silverpalace.elementagames.com` | Optional | Website session cookie scoped to the Silver Palace site. |
+| Cookie | Required | Purpose |
+| --- | --- | --- |
+| `passportLogin` | Yes | Your signed-in session. All account calls use it. |
+| `he_passport_device_id` | Recommended | Device identifier. Also stored on `client.udid`. |
+| `silver_website_session` | Optional | Website session cookie for the Silver Palace site. |
 
-The cookie domain is decided by name in `silverpalace._base.cookie_domain()`:
-`silver_website_session` is scoped to `silverpalace.elementagames.com` and every other
-cookie to `.elementagames.com`.
+To get these values, sign in to the Elementa / Silver Palace website in a browser and
+read the cookies set for `elementagames.com` (or export them to a cookie file). Treat
+them like a password — anyone who has `passportLogin` can act on your account.
 
-You obtain these values by signing in to the Elementa / Silver Palace website in a
-browser and reading the cookies for `elementagames.com` (or by exporting them to a
-cookie file). Treat them like passwords: anyone holding `passportLogin` can act on the
-account.
-
-## Ways to give cookies to a client
+## Passing cookies to a client
 
 === "Keyword arguments"
 
@@ -63,7 +57,7 @@ account.
     client = SilverClient.from_cookie_file("cookies.json")
     ```
 
-=== "Runtime helper"
+=== "At runtime"
 
     ```python
     client.set_cookies(
@@ -73,20 +67,17 @@ account.
     client.save_cookies("cookies.json")
     ```
 
-Rules that apply to all of them:
+A few things worth knowing:
 
 - Empty values in the `cookies` mapping are skipped.
-- Setting `device_id=` sets `client.udid` (overwriting any previous value). A
-  `he_passport_device_id` entry in `cookies` fills `client.udid` only when it is not
-  already set.
-- A `cookie_file` that already exists is loaded during construction, before any
-  keyword arguments are applied, so explicitly passed values win.
-- Cookie values are set with `secure=False` and no expiry by default; entries loaded
-  from a cookie file keep their saved `domain`, `path`, `expires` and `secure`.
+- `device_id=` sets `client.udid`. A `he_passport_device_id` entry in `cookies` is used
+  as `client.udid` only when it isn't set yet.
+- An existing `cookie_file` is loaded first, before keyword arguments are applied, so
+  values you pass explicitly win.
 
 ## Cookie file format
 
-`save_cookies()` writes a JSON array, one object per cookie in the jar:
+`save_cookies()` writes a JSON array with one object per cookie:
 
 ```json
 [
@@ -109,61 +100,56 @@ Rules that apply to all of them:
 ]
 ```
 
-`load_cookies()` also accepts a flat `{"name": "value"}` object, which is passed
-straight to `set_cookies()`. When an array entry lacks a domain or path, the loader
-falls back to `.elementagames.com` and `/`, and treats `secure` as `true` unless it is
-explicitly `false`.
+`load_cookies()` also accepts a flat `{"name": "value"}` object. If an entry in the
+array is missing `domain` or `path`, `.elementagames.com` and `/` are used instead.
 
 `cookies.json` is listed in the repository's `.gitignore` — keep it out of version
 control.
 
-## Sliding cookie persistence
+## Keeping cookies fresh
 
-The docstrings of both clients describe the behavior:
-
-- `requests.Session` / `httpx.AsyncClient` apply `Set-Cookie` responses automatically,
-  including sliding updates to `passportLogin` from `login.elementagames.com`.
-- When `cookie_file` is set and `auto_save_cookies=True` (the default), the jar is
-  saved back to that file after **every** HTTP request (`_maybe_save_cookies`), and
-  again on `close()` / `aclose()` (context-manager exit).
-- To disable writing, pass `auto_save_cookies=False` or omit `cookie_file`.
+- When the server refreshes `passportLogin`, the session picks up the new value
+  automatically.
+- With `cookie_file` set and `auto_save_cookies=True` (the default), the updated
+  cookies are written back to the file after every request and again when the client
+  closes.
+- To turn automatic saving off, pass `auto_save_cookies=False` or leave `cookie_file`
+  unset.
 
 ```python
 from silverpalace import SilverClient
 
 with SilverClient(cookie_file="cookies.json") as client:
     roles = client.get_roles()
-# cookies.json now contains the latest cookie values, including updated expiry
+# cookies.json now holds the latest cookie values, including updated expiry
 ```
 
 Calling `save_cookies()` without a path and without a `cookie_file` raises
-`ValueError("No cookie file path provided")`.
+`ValueError`.
 
-## Device ID (`udid`) resolution
+## Device ID (`udid`)
 
-`fetchCurrentToken` sends a `udid`. The client resolves it in this order:
+`fetch_current_token()` sends a device ID. The client picks it in this order:
 
 1. the `udid=` argument of `fetch_current_token()`;
 2. `client.udid` (set by `device_id=` or a `he_passport_device_id` cookie);
-3. the `he_passport_device_id` cookie in the jar;
-4. a fresh random `uuid.uuid4()` (used for the payload only; not persisted).
-
-## Session identity
-
-Each client instance generates `client.session_id = str(uuid.uuid4())` once. It is sent
-on every encrypted request as the `Lys-SessionId` header, while `Lys-TraceId` is a new
-UUID per request. See [Encryption](encryption.md) for the full header list.
+3. the `he_passport_device_id` cookie;
+4. a fresh random UUID — used for that call only, never saved.
 
 ## Which calls use which credential
 
-| Call | Endpoint | Credential |
-| --- | --- | --- |
-| `fetch_current_token` | `login.elementagames.com` (encrypted) | `passportLogin` cookie |
-| `get_roles` | `login.elementagames.com` (encrypted) | `passportLogin` cookie |
-| `redeem_code` | `silverpalace.elementagames.com/server/index.php/gift/exchange` (plain JSON) | game tokens from `client.token`, obtained automatically via `fetch_current_token` when missing |
-| `get_gift_history` | `silverpalace.elementagames.com/server/index.php/gift/history` (plain JSON) | game tokens from `client.token`, obtained automatically via `fetch_current_token` when missing |
+| Call | Uses |
+| --- | --- |
+| [`fetch_current_token`](api/fetch-current-token.md) | `passportLogin` cookie |
+| [`get_roles`](api/get-roles.md) | `passportLogin` cookie |
+| [`redeem_code`](api/redeem-code.md) | game token from `client.token` — fetched automatically when missing |
+| [`get_gift_history`](api/get-gift-history.md) | game token from `client.token` — fetched automatically when missing |
 
-A cached token lives at `client.token` (a [`TokenInfo`](models-and-errors.md#tokeninfo)).
-`redeem_code` and `get_gift_history` call `fetch_current_token()` on their own when
-`client.token` is `None` or lacks `channel_token` / `hei_token`; call
-`fetch_current_token()` yourself to refresh it explicitly.
+The cached token lives at `client.token` (a [`TokenInfo`](models-and-errors.md#tokeninfo)).
+`redeem_code()` and `get_gift_history()` call `fetch_current_token()` on their own when
+`client.token` is empty, and you can call it yourself whenever you want a fresh one.
+
+## Next steps
+
+- [Clients](client.md) — every constructor option and how to close a client.
+- [Refreshing Tokens](api/fetch-current-token.md) — get a game session token.

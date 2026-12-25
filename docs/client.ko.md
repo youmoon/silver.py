@@ -1,0 +1,177 @@
+# 클라이언트
+
+클라이언트는 두 가지가 있으며 쓰는 방법은 같습니다.
+
+| 클래스 | 임포트 | 기반 |
+| --- | --- | --- |
+| `SilverClient` | `from silverpalace import SilverClient` | `requests.Session` |
+| `SilverAsyncClient` | `from silverpalace import SilverAsyncClient` | `httpx.AsyncClient` |
+
+두 클라이언트의 메서드, 파라미터, 쿠키 도우미는 모두 똑같습니다.
+`SilverAsyncClient`에서는 모든 메서드가 코루틴이라 `await`를 붙여 부르기만 하면
+됩니다.
+
+## 클라이언트 만들기
+
+```python
+SilverClient(
+    cookies=None,
+    *,
+    passport_login=None,
+    device_id=None,
+    silver_website_session=None,
+    app_id="silver",
+    lang="ko",
+    cookie_file=None,
+    auto_save_cookies=True,
+    timeout=15.0,
+    session=None,
+)
+```
+
+실제로 자주 쓰게 되는 옵션:
+
+- `passport_login`, `device_id`, `silver_website_session`, `cookies` — 사용할
+  쿠키입니다. 얻는 방법은 [인증](authentication.md)을 보세요.
+- `cookie_file` — 쿠키를 읽어 들이고 다시 저장할 JSON 파일.
+- `auto_save_cookies` — 요청마다 갱신된 쿠키를 `cookie_file`에 저장할지 (기본
+  `True`).
+- `lang` — 선물 관련 호출의 기본 언어 (기본 `"ko"`).
+- `timeout` — 요청 타임아웃(초) (기본 `15.0`).
+- `session` — 직접 만든 `requests.Session` / `httpx.AsyncClient`를 넘길 수 있습니다.
+- `app_id` — 로그인 호출에 함께 보내는 애플리케이션 ID (기본 `"silver"`).
+
+두 클라이언트 모두 기본으로 데스크톱 브라우저 `User-Agent`를 보냅니다. 직접 만든
+`session`을 넘기면 그 세션에 이미 `User-Agent`가 있을 때는 그 값을 그대로 씁니다.
+
+`from_cookie_file()`은 두 클라이언트 모두에 있는 간단한 생성자입니다.
+
+```python
+client = SilverClient.from_cookie_file("cookies.json")
+client = SilverClient.from_cookie_file("cookies.json", auto_save_cookies=False, timeout=30.0)
+```
+
+## 클라이언트 사용하기
+
+컨텍스트 매니저(`with`)는 꼭 쓸 필요가 없습니다. 클라이언트를 만든 뒤 바로 쓰고,
+끝나면 `close()`를 부르면 됩니다.
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+print(client.get_roles())
+client.close()
+```
+
+`with`를 쓰면 나갈 때 `close()`가 대신 실행됩니다.
+
+```python
+from silverpalace import SilverClient
+
+with SilverClient(cookie_file="cookies.json") as client:
+    for role in client.get_roles():
+        print(role.role_name, role.role_uid, role.server_id)
+```
+
+`close()`는 `auto_save_cookies`가 켜져 있고 `cookie_file`이 설정되어 있으면 쿠키를
+저장한 뒤 세션을 닫습니다.
+
+비동기 클라이언트는 `async with`와 `await`를 씁니다.
+
+```python
+import asyncio
+
+from silverpalace import SilverAsyncClient
+
+
+async def main() -> None:
+    async with SilverAsyncClient(cookie_file="cookies.json") as client:
+        roles = await client.get_roles()
+        token = await client.fetch_current_token()
+        print(token.channel_name, roles)
+
+
+asyncio.run(main())
+```
+
+`await client.aclose()`는 쿠키를 저장하고 세션을 닫습니다.
+
+`aclose()` 뒤에도 `SilverAsyncClient`를 계속 쓰면, 클라이언트가 직접 만든 세션은 다음
+호출 때 자동으로 다시 만들어집니다. 직접 넘긴 세션(`session=...`)은 다시 만들지
+않으며, 닫힌 세션을 쓰려고 하면 `RuntimeError`가 납니다.
+
+## 쿠키 도우미
+
+두 클라이언트가 함께 쓰는 메서드:
+
+- `set_cookies(cookies=None, *, passport_login=None, device_id=None, silver_website_session=None)`
+  — 세션의 쿠키를 추가하거나 갱신합니다. `device_id`를 설정하면 `client.udid`도
+  함께 설정됩니다.
+- `save_cookies(path=None) -> Path` — 쿠키를 JSON 파일로 저장합니다. `path`를
+  생략하면 `cookie_file`에 저장하며, 둘 다 없으면 `ValueError`가 납니다.
+- `load_cookies(path=None)` — 쿠키 파일(또는 `{name: value}` 형태의 JSON)을 읽어
+  적용합니다.
+
+파일 형식은 [인증](authentication.md) 문서에 있습니다.
+
+## 클라이언트 속성
+
+- `client.token` — `fetch_current_token()`이 마지막으로 받은
+  [`TokenInfo`](models-and-errors.md#tokeninfo), 또는 `None`.
+- `client.udid` — 사용 중인 기기 ID (알고 있을 때).
+- `client.lang`, `client.app_id`, `client.timeout`, `client.cookie_file`,
+  `client.auto_save_cookies` — 현재 적용된 설정.
+- `client.session` — 내부의 `requests.Session` / `httpx.AsyncClient`.
+
+## API 메서드
+
+| 메서드 | 반환 | 가이드 |
+| --- | --- | --- |
+| `fetch_current_token(...)` | `TokenInfo` | [토큰 가져오기](api/fetch-current-token.md) |
+| `get_roles(...)` | `list[Role]` | [캐릭터 목록 보기](api/get-roles.md) |
+| `redeem_code(code, ...)` | `ExchangeResult` | [리딤 코드 입력하기](api/redeem-code.md) |
+| `get_gift_history(...)` | `GiftHistoryPage` | [선물 내역 보기](api/get-gift-history.md) |
+
+`SilverAsyncClient`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
+
+## 오류
+
+HTTP 실패는 감싸지 않습니다. 두 클라이언트 모두 응답마다 `raise_for_status()`를
+부르므로 2xx가 아닌 응답은 `requests.HTTPError`(동기) 또는
+`httpx.HTTPStatusError`(비동기)로 그대로 올라옵니다. 서비스가 알려 주는 오류는
+[모델 및 오류](models-and-errors.md#exceptions)에 정리해 두었습니다.
+
+## 비동기 전체 예제
+
+```python
+import asyncio
+
+from silverpalace import SilverAsyncClient
+
+
+async def main() -> None:
+    async with SilverAsyncClient(
+        passport_login="YOUR_PASSPORT_LOGIN",
+        device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+    ) as client:
+        roles = await client.get_roles()
+        if not roles:
+            print("이 계정에 캐릭터가 없습니다")
+            return
+        role = roles[0]
+        result = await client.redeem_code(
+            "YOUR_GIFT_CODE", role_id=role.role_uid, world_id=role.server_id,
+        )
+        print(result.ok, result.code, result.message)
+        history = await client.get_gift_history(
+            role_id=role.role_uid, world_id=role.server_id, page=1,
+        )
+        print(history.total, history.page, history.limit, len(history.records))
+
+
+asyncio.run(main())
+```

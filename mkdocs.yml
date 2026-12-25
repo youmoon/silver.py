@@ -12,15 +12,15 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
-      accent: indigo
+      primary: grey
+      accent: grey
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: grey
+      accent: grey
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
@@ -35,11 +35,47 @@ theme:
 
 nav:
   - Home: index.md
-  - Authentication & Cookies: authentication.md
-  - Sync & Async Clients: client.md
-  - API Features: features.md
-  - Encryption: encryption.md
+  - Authentication: authentication.md
+  - Clients: client.md
+  - Guides:
+      - Refreshing Tokens: api/fetch-current-token.md
+      - Listing Characters: api/get-roles.md
+      - Redeeming a Gift Code: api/redeem-code.md
+      - Checking Gift History: api/get-gift-history.md
   - Models & Errors: models-and-errors.md
+
+plugins:
+  - search:
+      lang:
+        - en
+        - ko
+  - i18n:
+      docs_structure: suffix
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: ko
+          name: 한국어
+          build: true
+          site_description: Silver Palace(Elementa Games) 웹 엔드포인트용 비공식 Python API 래퍼
+          nav_translations:
+            Home: 홈
+            Authentication: 인증
+            Clients: 클라이언트
+            Guides: 가이드
+            Refreshing Tokens: 토큰 가져오기
+            Listing Characters: 캐릭터 목록 보기
+            Redeeming a Gift Code: 리딤 코드 입력하기
+            Checking Gift History: 선물 내역 보기
+            Models & Errors: 모델 및 오류
+          admonition_translations:
+            warning: 경고
+            note: 참고
+            tip: 팁
 
 markdown_extensions:
   - admonition

@@ -1,25 +1,24 @@
 # Models & Errors
 
-Response data is returned as lightweight `@dataclass(slots=True)` objects. All of them
-carry the untouched API dict in a `raw` field (`repr=False`) so you can inspect fields
-the wrapper does not expose.
+Responses come back as lightweight dataclass objects. Every model also keeps the
+untouched response dict in a `raw` field (`repr=False`), so you can inspect anything
+the wrapper doesn't expose.
 
 ## Public exports
 
 `from silverpalace import ...` exposes:
 
 - Clients: `SilverClient`, `SilverAsyncClient`
-- Crypto: `DEFAULT_SERVER_PUBLIC_KEY_B64`, `EncryptedEnvelope`, `encrypt_payload`, `decrypt_response`
 - Models: `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult`
 - Errors: `SilverPalaceError`, `CryptoError`, `APIError`, `AuthError`, `RoleQueryError`, `ExchangeError`
 
 ## Models
 
-### TokenInfo
+### TokenInfo {: #tokeninfo }
 
-Session token information returned by [`fetch_current_token`](features.md#fetch_current_token).
+Session token information returned by [`fetch_current_token`](api/fetch-current-token.md).
 
-| Field | Type | Default | Source key / notes |
+| Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `channel_token` | `str` | *(required)* | `channelToken` (stringified, `""` if missing) |
 | `hei_token` | `str` | *(required)* | `heiToken` (stringified, `""` if missing) |
@@ -30,21 +29,13 @@ Session token information returned by [`fetch_current_token`](features.md#fetch_
 | `channel_name` | `str` | `"official"` | `channelName`, or `"official"` when empty/missing |
 | `login_status` | `str \| None` | `None` | `loginStatus` |
 | `expire_time` | `int \| None` | `None` | `expireTime` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original dict passed to `from_dict()` |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original response dict |
 
-`TokenInfo.from_dict(data)` handles both flat and nested payloads:
+### Role {: #role }
 
-- if `data["loginData"]` is a dict, its keys are used as the source;
-- else if `data["data"]` is a dict, its keys are used;
-- otherwise `data` itself is the source.
+Game character/role information returned by [`get_roles`](api/get-roles.md).
 
-`raw` always stores the original `data` argument, whichever branch was taken.
-
-### Role
-
-Game character/role information returned by [`get_roles`](features.md#get_roles).
-
-| Field | Type | Default | Source key / notes |
+| Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `role_uid` | `str` | *(required)* | `roleUid` (stringified, `""` if missing) |
 | `server_id` | `str` | *(required)* | `serverId` (stringified, `""` if missing) |
@@ -60,15 +51,11 @@ Game character/role information returned by [`get_roles`](features.md#get_roles)
 | `updated_at` | `int \| None` | `None` | `updatedAt` |
 | `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original role dict |
 
-`Role.from_dict(data)` maps the camelCase API keys shown above to the snake_case
-attributes.
+### GiftRecord {: #giftrecord }
 
-### GiftRecord
+A single redeemed gift from [`get_gift_history`](api/get-gift-history.md).
 
-A single redeemed gift from [`get_gift_history`](features.md#get_gift_history)
-(`/gift/history` → `data.list[]`).
-
-| Field | Type | Default | Source key / notes |
+| Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `id` | `int` | *(required)* | `id`, cast with `int(...)` (missing → `0`) |
 | `code` | `str` | *(required)* | `code` |
@@ -77,35 +64,31 @@ A single redeemed gift from [`get_gift_history`](features.md#get_gift_history)
 | `created_at` | `str` | *(required)* | `createdAt` |
 | `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original record dict |
 
-`GiftRecord.from_dict(data)` builds an instance; the history parser skips non-dict
-entries in `data.list`.
+### GiftHistoryPage {: #gifthistorypage }
 
-### GiftHistoryPage
+Paginated result returned by [`get_gift_history`](api/get-gift-history.md).
 
-Paginated result returned by [`get_gift_history`](features.md#get_gift_history).
-
-| Field | Type | Default | Source / notes |
+| Field | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `records` | `list[GiftRecord]` | *(required)* | `data.list` mapped through `GiftRecord.from_dict` |
-| `total` | `int` | *(required)* | `int(data["total"])`, fallback `len(records)` |
-| `page` | `int` | *(required)* | `int(data["page"])`, fallback to the requested `page` |
-| `limit` | `int` | `10` | `int(data["limit"])`, fallback `10` |
+| `records` | `list[GiftRecord]` | *(required)* | One `GiftRecord` per entry in the list |
+| `total` | `int` | *(required)* | Total number of gifts; falls back to `len(records)` |
+| `page` | `int` | *(required)* | Current page; falls back to the `page` you asked for |
+| `limit` | `int` | `10` | Items per page; falls back to `10` |
 
-### ExchangeResult
+### ExchangeResult {: #exchangeresult }
 
-Result returned by [`redeem_code`](features.md#redeem_code)
-(`/gift/exchange`).
+Result returned by [`redeem_code`](api/redeem-code.md).
 
-| Field | Type | Default | Source / notes |
+| Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `ok` | `bool` | *(required)* | `True` when the response `code == 0` |
-| `code` | `int` | *(required)* | Response `code` as `int` (missing → `-1`) |
-| `message` | `str` | *(required)* | Response `desc` |
+| `code` | `int` | *(required)* | Response code as `int` (missing → `-1`) |
+| `message` | `str` | *(required)* | Response `desc` text |
 | `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Full decoded response |
 
 `redeem_code` returns this even on failure unless `raise_for_code=True`.
 
-## Exceptions
+## Exceptions {: #exceptions }
 
 ```
 SilverPalaceError (Exception)
@@ -116,18 +99,17 @@ SilverPalaceError (Exception)
     └── ExchangeError
 ```
 
-### SilverPalaceError
+### SilverPalaceError {: #silverpalaceerror }
 
-Base class for every wrapper error. Catching it handles both crypto and API failures.
-Available from `silverpalace.errors` and the package root.
+Base class for every wrapper error. Catching it handles both decoding and API
+failures. Available from `silverpalace.errors` and the package root.
 
-### CryptoError
+### CryptoError {: #cryptoerror }
 
-Raised when loading the server key, deriving the shared key, or AES-GCM
-encryption/decryption fails. See [Encryption](encryption.md#decrypt_response) for the
-exact messages.
+Raised when a response from the service cannot be decoded. You normally don't need to
+handle it specially — catching `SilverPalaceError` covers it.
 
-### APIError
+### APIError {: #apierror }
 
 ```python
 class APIError(SilverPalaceError):
@@ -137,46 +119,46 @@ class APIError(SilverPalaceError):
 | Attribute | Type | Description |
 | --- | --- | --- |
 | `code` | `int \| str \| None` | API error code (`None` when there is no code, e.g. no roles found) |
-| `message` | `str` | Human-readable message from the API (or wrapper fallback) |
+| `message` | `str` | Human-readable message from the service (or a default) |
 | `raw` | `Any` | Raw response dict, when available |
 
 The string form is `f"[{code}] {message}"` when `code` is not `None`, otherwise just
 `message`; if both are empty it becomes `"Unknown API error"`.
 
-### AuthError
+### AuthError {: #autherror }
 
-`APIError` subclass raised by `fetch_current_token()` when the decrypted response has a
-`code` that is present and not `0`. Default message: `"fetchCurrentToken failed"`.
+`APIError` subclass raised by `fetch_current_token()` when the service rejects the
+request. Default message: `"fetchCurrentToken failed"`.
 
-### RoleQueryError
+### RoleQueryError {: #rolequeryerror }
 
-`APIError` subclass raised by `get_roles()` when the response `code` is present and not
-`0` (default message `"Failed to query roles"`). Also raised by `redeem_code()` and
+`APIError` subclass raised by `get_roles()` when the service answers with an error
+(default message `"Failed to query roles"`). Also raised by `redeem_code()` and
 `get_gift_history()` when role auto-selection finds no roles:
 `RoleQueryError(None, "No roles found for this account")`.
 
-### ExchangeError
+### ExchangeError {: #exchangeerror }
 
-`APIError` subclass raised when a gift endpoint reports a non-zero code:
+`APIError` subclass raised when a gift call reports a non-zero code:
 
-- `get_gift_history()` raises it on any non-zero `code`;
+- `get_gift_history()` raises it on any non-zero code;
 - `redeem_code()` raises it only when `raise_for_code=True`.
 
-`code` and `message` come from the response `code` and `desc` fields.
+`code` and `message` come from the service response.
 
-### Where each error comes from
+### Where each error comes from {: #error-sources }
 
 | Exception | Raised by |
 | --- | --- |
-| `CryptoError` | `encrypt_payload`, `decrypt_response`, `derive_shared_key` (invalid key / decrypt failure) |
-| `AuthError` | `fetch_current_token` (non-zero response `code`) |
-| `RoleQueryError` | `get_roles` (non-zero response `code`); `redeem_code` / `get_gift_history` (no roles) |
-| `ExchangeError` | `get_gift_history` (any non-zero `code`); `redeem_code` (non-zero `code` with `raise_for_code=True`) |
+| `CryptoError` | Any call that receives a response it cannot decode |
+| `AuthError` | `fetch_current_token` (request rejected) |
+| `RoleQueryError` | `get_roles` (request rejected); `redeem_code` / `get_gift_history` (no roles) |
+| `ExchangeError` | `get_gift_history` (any non-zero code); `redeem_code` (non-zero code with `raise_for_code=True`) |
 
 HTTP-level failures are **not** wrapped: both clients call `raise_for_status()`, so
 `requests.HTTPError` (sync) or `httpx.HTTPStatusError` (async) propagates directly.
 
-## Full exception example
+## Full example
 
 ```python
 from silverpalace import (
@@ -202,7 +184,7 @@ try:
 except (AuthError, RoleQueryError, ExchangeError) as exc:
     print(f"API error {exc.code}: {exc.message}", exc.raw)
 except CryptoError as exc:
-    print("Crypto error:", exc)
+    print("Could not decode the response:", exc)
 except SilverPalaceError as exc:
     print("Other wrapper error:", exc)
 ```

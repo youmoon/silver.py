@@ -1,0 +1,117 @@
+# 선물 내역 보기
+
+`get_gift_history()`는 지금까지 입력한 리딤 코드 내역을 페이지 단위로 보여 줍니다.
+각 항목은 코드와 사용 시각을 담은 [`GiftRecord`](../models-and-errors.md#giftrecord)
+객체입니다.
+
+## 기본 코드
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+page = client.get_gift_history()
+print(f"페이지 {page.page} / 전체 {page.total} / 페이지당 {page.limit}")
+for record in page.records:
+    print(record.id, record.code, record.created_at)
+```
+
+결과는 `records`, `total`, `page`, `limit`을 가진
+[`GiftHistoryPage`](../models-and-errors.md#gifthistorypage)입니다. 인자 없이
+부르면 계정의 첫 번째 캐릭터와 첫 페이지를 사용합니다.
+
+## 다른 캐릭터/서버를 보려면
+
+`role_id`와 `world_id`를 넘기면 특정 캐릭터의 내역을 볼 수 있습니다.
+
+```python
+roles = client.get_roles()
+role = roles[0]
+page = client.get_gift_history(role_id=role.role_uid, world_id=role.server_id)
+```
+
+`role_id`를 직접 넘기면 캐릭터 목록을 따로 조회하지 않습니다. `world_id`는 넘길
+때만 함께 보냅니다.
+
+## 다음 페이지를 보려면
+
+`page`는 `1`부터 시작합니다. 페이지 번호로 다음 페이지를 요청하세요.
+
+```python
+page = client.get_gift_history(
+    role_id=role.role_uid, world_id=role.server_id, page=2,
+)
+print(len(page.records))
+```
+
+전체 개수에 도달할 때까지 모든 페이지를 돌 수도 있습니다.
+
+```python
+page_number = 1
+while True:
+    page = client.get_gift_history(
+        role_id=role.role_uid, world_id=role.server_id, page=page_number,
+    )
+    for record in page.records:
+        print(record.id, record.code, record.created_at)
+    if page_number * page.limit >= page.total:
+        break
+    page_number += 1
+```
+
+## 언어를 바꾸려면
+
+`lang=`으로 선물 서비스에 보내는 언어를 정합니다. 기본값은 `client.lang`
+(`"ko"`)입니다.
+
+```python
+page = client.get_gift_history(lang="en")
+```
+
+## 비동기로 쓰려면
+
+```python
+import asyncio
+
+from silverpalace import SilverAsyncClient
+
+
+async def main() -> None:
+    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+        page = await client.get_gift_history()
+        for record in page.records:
+            print(record.id, record.code, record.created_at)
+
+
+asyncio.run(main())
+```
+
+## 에러 잡기
+
+`redeem_code()`와 달리, 이 호출은 서비스가 0이 아닌 코드를 돌려주면 항상
+[`ExchangeError`](../models-and-errors.md#exchangeerror)를 냅니다.
+
+```python
+from silverpalace import ExchangeError, RoleQueryError, SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+try:
+    page = client.get_gift_history()
+except RoleQueryError as exc:
+    print("이 계정에 캐릭터가 없습니다:", exc.message)
+except ExchangeError as exc:
+    print("선물 내역 조회 실패:", exc.code, exc.message)
+```
+
+## 다음 문서
+
+- [리딤 코드 입력하기](redeem-code.md) — 새 코드를 입력합니다.
+- [캐릭터 목록 보기](get-roles.md) — `role_uid`와 `server_id` 값을 찾습니다.

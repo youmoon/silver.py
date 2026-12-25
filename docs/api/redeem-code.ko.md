@@ -1,0 +1,141 @@
+# 리딤 코드 입력하기
+
+`redeem_code()`는 게임 캐릭터 중 하나에 리딤 코드를 입력합니다. 캐릭터를 따로
+지정하지 않으면 계정의 첫 번째 캐릭터에 적용됩니다.
+
+## 기본 코드
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+result = client.redeem_code("YOUR-GIFT-CODE")
+print(result.ok, result.code, result.message)
+```
+
+코드 앞뒤의 공백은 알아서 떼어 냅니다. `fetch_current_token()`을 아직 부르지
+않았어도 토큰을 자동으로 가져옵니다.
+
+## 성공/실패 확인하기
+
+돌려받는 것은 `ok`, `code`, `message`와 서버 응답을 그대로 담은 `raw`를 가진
+[`ExchangeResult`](../models-and-errors.md#exchangeresult)입니다. 기본 설정에서는
+입력에 실패해도 예외가 나지 않으니 `result.ok`를 확인하세요.
+
+```python
+result = client.redeem_code("  YOUR-GIFT-CODE  ")
+if result.ok:
+    print("입력 완료:", result.message)
+else:
+    print(f"실패 ({result.code}): {result.message}")
+```
+
+## 예외로 처리하려면
+
+실패할 때 예외를 받고 싶다면 `raise_for_code=True`를 넘기세요.
+
+```python
+from silverpalace import ExchangeError, SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+try:
+    result = client.redeem_code("YOUR-GIFT-CODE", raise_for_code=True)
+    print("입력 완료:", result.code)
+except ExchangeError as exc:
+    print("실패:", exc.code, exc.message, exc.raw)
+```
+
+## 다른 캐릭터에 넣으려면
+
+`role_id`와 `world_id`를 넘겨 캐릭터를 직접 고를 수 있습니다.
+
+```python
+roles = client.get_roles()
+role = roles[0]
+result = client.redeem_code(
+    "YOUR-GIFT-CODE", role_id=role.role_uid, world_id=role.server_id,
+)
+```
+
+ID를 직접 적어도 됩니다: `client.redeem_code("YOUR-GIFT-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
+
+둘 다 생략하면 `get_roles()`의 첫 번째 캐릭터가 쓰입니다. 계정에 캐릭터가 하나도
+없으면 [`RoleQueryError`](../models-and-errors.md#rolequeryerror)가 납니다.
+
+## 여러 코드를 한 번에 넣으려면
+
+코드마다 한 번씩 부르면 됩니다. 이벤트 코드 목록이 있을 때 쓸 수 있는 형태입니다.
+
+```python
+codes = ["CODE-ONE", "CODE-TWO", "CODE-THREE"]
+
+for code in codes:
+    result = client.redeem_code(code)
+    print(code, result.ok, result.message)
+```
+
+`message`보다 자세한 내용이 필요하면 `result.raw`에 전체 응답이 들어 있습니다.
+
+## 언어를 바꾸려면
+
+`lang=`으로 선물 서비스에 보내는 언어를 정할 수 있습니다. 기본값은 `client.lang`
+(`"ko"`)입니다. `utm_source`, `utm_medium`, `utm_campaign`도 받으며 기본값은 빈
+문자열입니다.
+
+```python
+result = client.redeem_code("YOUR-GIFT-CODE", lang="en")
+```
+
+## 비동기로 쓰려면
+
+```python
+import asyncio
+
+from silverpalace import SilverAsyncClient
+
+
+async def main() -> None:
+    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+        result = await client.redeem_code("YOUR-GIFT-CODE")
+        print(result.ok, result.code, result.message)
+
+
+asyncio.run(main())
+```
+
+## 에러 잡기
+
+```python
+from silverpalace import AuthError, ExchangeError, RoleQueryError, SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+try:
+    result = client.redeem_code("YOUR-GIFT-CODE", raise_for_code=True)
+except RoleQueryError as exc:
+    print("이 계정에 캐릭터가 없습니다:", exc.message)
+except ExchangeError as exc:
+    print("코드가 거부되었습니다:", exc.code, exc.message)
+except AuthError as exc:
+    print("쿠키가 유효하지 않습니다:", exc.message)
+```
+
+2xx가 아닌 HTTP 응답은 `requests.HTTPError`(비동기 클라이언트는
+`httpx.HTTPStatusError`)로 올라옵니다. 전체 목록은
+[모델 및 오류](../models-and-errors.md#exceptions)에 있습니다.
+
+## 다음 문서
+
+- [선물 내역 보기](get-gift-history.md) — 지금까지 입력한 내역을 확인합니다.
+- [캐릭터 목록 보기](get-roles.md) — `role_uid`와 `server_id` 값을 찾습니다.

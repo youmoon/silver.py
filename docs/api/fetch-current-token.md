@@ -1,0 +1,105 @@
+# Refreshing Tokens
+
+`fetch_current_token()` turns your `passportLogin` cookie into an active game session
+token. Most of the time you don't have to call it yourself — `redeem_code()` and
+`get_gift_history()` fetch a token automatically when they need one. Call it directly
+when you want to refresh the token or look at your session details.
+
+## The basics
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+token = client.fetch_current_token()
+print(token.channel_name)   # usually "official"
+print(token.server_id)
+print(token.expire_time)
+```
+
+The result is a [`TokenInfo`](../models-and-errors.md#tokeninfo) and is also kept on
+`client.token`. Calling the method again replaces the cached token with a fresh one.
+
+## Choosing a device ID for one call
+
+Pass `udid=` to use a different device ID just for this call:
+
+```python
+token = client.fetch_current_token(udid="ANOTHER_DEVICE_ID")
+```
+
+If you don't pass one, the client uses `client.udid` (set with `device_id=` or a
+`he_passport_device_id` cookie), then the cookie itself, and finally a random UUID for
+that single call.
+
+There are two more optional keyword arguments: `channel_token=` and `hei_token=`.
+They are sent only when you provide them.
+
+## Keeping cookies fresh between runs
+
+The server refreshes your cookies on request. With a cookie file, those updated
+cookies are saved after every call, so the next run starts from the latest values:
+
+```python
+from silverpalace import SilverClient
+
+with SilverClient(cookie_file="cookies.json") as client:
+    token = client.fetch_current_token()
+    print(token.expire_time)
+
+# cookies.json now holds the refreshed cookies for the next run
+
+with SilverClient(cookie_file="cookies.json") as client:
+    token = client.fetch_current_token()   # asks again with the newest cookies
+```
+
+## Using the async client
+
+```python
+import asyncio
+
+from silverpalace import SilverAsyncClient
+
+
+async def main() -> None:
+    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+        token = await client.fetch_current_token()
+        print(token.channel_name, token.server_id, token.expire_time)
+
+
+asyncio.run(main())
+```
+
+## Catching errors
+
+If the cookies are missing or expired, the request fails with
+[`AuthError`](../models-and-errors.md#autherror):
+
+```python
+from silverpalace import AuthError, SilverClient, SilverPalaceError
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+try:
+    token = client.fetch_current_token()
+except AuthError as exc:
+    print("Token request failed:", exc.message)
+except SilverPalaceError as exc:
+    print("Unexpected error:", exc)
+```
+
+A non-2xx HTTP response raises `requests.HTTPError` (or `httpx.HTTPStatusError` with
+the async client) instead. See [Models & Errors](../models-and-errors.md#exceptions)
+for the full list.
+
+## Next steps
+
+- [Listing Characters](get-roles.md) — see which roles the account has.
+- [Redeeming a Gift Code](redeem-code.md) — use the token to redeem a code.

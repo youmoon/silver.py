@@ -1,0 +1,91 @@
+# 캐릭터 목록 보기
+
+`get_roles()`는 내 Elementa 계정에 연결된 게임 캐릭터(역할) 목록을 가져옵니다. 각
+캐릭터는 이름, UID, 서버 정보를 담은 [`Role`](../models-and-errors.md#role)
+객체입니다.
+
+## 기본 코드
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+roles = client.get_roles()
+for role in roles:
+    print(role.role_name, role.role_uid, role.server_id, role.server_name)
+```
+
+`passportLogin` 쿠키만 있으면 되고, 결과는 캐시하지 않습니다 — 다시 부르면 서비스에
+다시 요청합니다. 캐릭터가 없는 계정은 빈 목록을 돌려줍니다.
+
+## 필터링하려면
+
+`role_query_scope`의 기본값은 `"ALL"`입니다. 추가로 넘긴 키워드 인자는 검증 없이
+그대로 쿼리에 들어갑니다.
+
+```python
+roles = client.get_roles(role_query_scope="ALL")
+roles = client.get_roles(role_query_scope="ALL", some_filter="value")
+```
+
+필터 이름과 값은 silver.py가 따로 확인하지 않으니, 넘긴 형태 그대로 전달됩니다.
+이 방식은 Python 식별자로 쓸 수 있는 키워드 인자만 넘길 수 있습니다.
+
+## 바로 리딤에 넘기려면
+
+캐릭터 정보는 보통 다른 호출에 UID와 서버 ID를 넘기려고 쓸 때가 많습니다.
+`redeem_code()`와 `get_gift_history()`는 캐릭터를 지정하지 않으면 첫 번째 캐릭터를
+알아서 고르지만, 직접 지정할 수도 있습니다.
+
+```python
+role = client.get_roles()[0]
+result = client.redeem_code(
+    "YOUR-GIFT-CODE", role_id=role.role_uid, world_id=role.server_id,
+)
+```
+
+## 비동기로 쓰려면
+
+```python
+import asyncio
+
+from silverpalace import SilverAsyncClient
+
+
+async def main() -> None:
+    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+        roles = await client.get_roles()
+        for role in roles:
+            print(role.role_name, role.role_uid, role.server_id)
+
+
+asyncio.run(main())
+```
+
+## 에러 잡기
+
+서비스가 오류 코드를 돌려주면
+[`RoleQueryError`](../models-and-errors.md#rolequeryerror)가 납니다.
+
+```python
+from silverpalace import RoleQueryError, SilverClient
+
+client = SilverClient(
+    passport_login="YOUR_PASSPORT_LOGIN",
+    device_id="YOUR_HE_PASSPORT_DEVICE_ID",
+)
+
+try:
+    roles = client.get_roles()
+except RoleQueryError as exc:
+    print("캐릭터 조회 실패:", exc.code, exc.message)
+```
+
+## 다음 문서
+
+- [리딤 코드 입력하기](redeem-code.md) — 캐릭터의 `role_uid`와 `server_id`를 씁니다.
+- [토큰 가져오기](fetch-current-token.md) — 캐릭터 조회에 쓰는 세션을 확인합니다.

@@ -1,17 +1,16 @@
-# Sync & Async Clients
+# Clients
 
-Two public clients cover the API:
+There are two clients, and they work the same way:
 
-| Class | Module | Transport | Lifecycle methods |
-| --- | --- | --- | --- |
-| `SilverClient` | `silverpalace.client` | `requests.Session` | context manager, `close()` |
-| `SilverAsyncClient` | `silverpalace.async_client` | `httpx.AsyncClient` | async context manager, `await aclose()` |
+| Class | Import | Built on |
+| --- | --- | --- |
+| `SilverClient` | `from silverpalace import SilverClient` | `requests.Session` |
+| `SilverAsyncClient` | `from silverpalace import SilverAsyncClient` | `httpx.AsyncClient` |
 
-Both inherit from the transport-agnostic `_BaseSilverClient` in
-`silverpalace._base`, so cookies, headers, payloads, response parsing and method
-signatures are identical; only the transport and `async`/`await` differ.
+Both expose the same methods, parameters and cookie helpers — everything on
+`SilverAsyncClient` is simply a coroutine you call with `await`.
 
-## Constructor
+## Creating a client
 
 ```python
 SilverClient(
@@ -21,66 +20,40 @@ SilverClient(
     device_id=None,
     silver_website_session=None,
     app_id="silver",
-    dc_app_id="sdk_jssdken_prod",
     lang="ko",
-    server_public_key_b64=DEFAULT_SERVER_PUBLIC_KEY_B64,
     cookie_file=None,
     auto_save_cookies=True,
     timeout=15.0,
-    session=None,          # requests.Session (silver) / httpx.AsyncClient (async)
+    session=None,
 )
 ```
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `cookies` | `Mapping[str, str] \| None` | `None` | Cookie name → value pairs set on the session. Empty values are skipped. |
-| `passport_login` | `str \| None` | `None` | Sets the `passportLogin` cookie. |
-| `device_id` | `str \| None` | `None` | Sets the `he_passport_device_id` cookie and `self.udid`. |
-| `silver_website_session` | `str \| None` | `None` | Sets the `silver_website_session` cookie. |
-| `app_id` | `str` | `"silver"` | `appId` field sent in the `fetchCurrentToken` payload. |
-| `dc_app_id` | `str` | `"sdk_jssdken_prod"` | `Lys-DcAppId` header sent on `passport/role/query`. |
-| `lang` | `str` | `"ko"` | Default language for the gift exchange/history payloads. |
-| `server_public_key_b64` | `str` | `DEFAULT_SERVER_PUBLIC_KEY_B64` | Elementa server P-256 public key used for the ECDH handshake. |
-| `cookie_file` | `str \| Path \| None` | `None` | JSON cookie jar. Loaded at construction if it exists and saved after each request. |
-| `auto_save_cookies` | `bool` | `True` | Whether to persist the jar to `cookie_file` automatically. |
-| `timeout` | `float` | `15.0` | Request timeout in seconds. |
-| `session` | transport session `\| None` | `None` | Bring your own `requests.Session` / `httpx.AsyncClient`. |
+The options you'll actually reach for:
 
-`SilverClient` sets a desktop Chrome `User-Agent` on the session with
-`headers.setdefault("User-Agent", DEFAULT_USER_AGENT)` if none is set.
-`SilverAsyncClient` creates an `httpx.AsyncClient(headers={"User-Agent": DEFAULT_USER_AGENT}, timeout=timeout)`
-when no session is supplied; if you pass your own session it applies that default user
-agent via `setdefault`. Either way, every request passes `client.timeout` explicitly.
+- `passport_login`, `device_id`, `silver_website_session`, `cookies` — the cookies to
+  use. See [Authentication](authentication.md) for how to get them.
+- `cookie_file` — a JSON file the cookies are loaded from and saved back to.
+- `auto_save_cookies` — save refreshed cookies to `cookie_file` after every request
+  (default `True`).
+- `lang` — default language for gift calls (default `"ko"`).
+- `timeout` — request timeout in seconds (default `15.0`).
+- `session` — bring your own `requests.Session` / `httpx.AsyncClient`.
+- `app_id` — application ID sent with login calls (default `"silver"`).
 
-`cookie_file` is stored as a `pathlib.Path` (or `None`). `from_cookie_file()` is a
-classmethod available on both clients:
+Both clients send a desktop browser `User-Agent` by default. When you pass your own
+`session`, it is used as-is if it already has a `User-Agent`.
+
+`from_cookie_file()` is a shortcut available on both clients:
 
 ```python
 client = SilverClient.from_cookie_file("cookies.json")
 client = SilverClient.from_cookie_file("cookies.json", auto_save_cookies=False, timeout=30.0)
 ```
 
-It is equivalent to `cls(cookie_file=path, auto_save_cookies=auto_save_cookies, **kwargs)`.
+## Using a client
 
-## Instance attributes
-
-| Attribute | Type | Notes |
-| --- | --- | --- |
-| `session` | `requests.Session` / `httpx.AsyncClient` | Underlying transport. |
-| `session_id` | `str` | UUID generated per client, sent as `Lys-SessionId`. |
-| `udid` | `str \| None` | Device ID, set by `device_id=` or a `he_passport_device_id` cookie. |
-| `token` | `TokenInfo \| None` | Cached result of `fetch_current_token()`. |
-| `app_id`, `dc_app_id`, `lang`, `server_public_key_b64` | `str` | Effective configuration values. |
-| `cookie_file` | `Path \| None` | Cookie jar path, if configured. |
-| `auto_save_cookies` | `bool` | Auto-persistence flag. |
-| `timeout` | `float` | Timeout in seconds. |
-
-## Lifecycle
-
-### Sync (`SilverClient`)
-
-The context manager is optional: pass cookies to `__init__` and call methods right
-away, then call `close()` when you are done.
+The context manager is optional. You can use a client directly right after creating
+it, then call `close()` when you're done:
 
 ```python
 from silverpalace import SilverClient
@@ -93,7 +66,7 @@ print(client.get_roles())
 client.close()
 ```
 
-Or with a context manager, which calls `close()` on exit:
+With a context manager, `close()` runs for you on exit:
 
 ```python
 from silverpalace import SilverClient
@@ -103,10 +76,10 @@ with SilverClient(cookie_file="cookies.json") as client:
         print(role.role_name, role.role_uid, role.server_id)
 ```
 
-`close()` saves cookies if `auto_save_cookies` is on and `cookie_file` is set, then
-closes the `requests.Session`.
+`close()` saves the cookies if `auto_save_cookies` is on and `cookie_file` is set, then
+closes the session.
 
-### Async (`SilverAsyncClient`)
+For the async client, use `async with` and `await`:
 
 ```python
 import asyncio
@@ -124,53 +97,54 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`await aclose()` saves cookies if configured and closes the transport.
+`await client.aclose()` saves cookies and closes the session.
 
-**Closed-session behavior.** `SilverAsyncClient` remembers whether it created the
-`httpx.AsyncClient` itself:
+If you keep using a `SilverAsyncClient` after `aclose()`, a session the client created
+itself is recreated automatically on the next call. A session you passed in yourself
+(`session=...`) is not recreated — using it after it is closed raises
+`RuntimeError`.
 
-- A session it created that was closed by `aclose()` is recreated transparently on the
-  next request, with its cookies copied over.
-- A caller-supplied session (`session=...`) that is closed raises
-  `RuntimeError("The provided httpx.AsyncClient session is closed; pass an open session or create a new client")`.
+## Cookie helpers
 
-`SilverClient` and `SilverAsyncClient` are both usable directly after construction
-without a `with` block.
+Both clients share these methods:
 
-## Cookie helpers (shared)
+- `set_cookies(cookies=None, *, passport_login=None, device_id=None, silver_website_session=None)`
+  — add or update cookies on the session. Setting `device_id` also sets `client.udid`.
+- `save_cookies(path=None) -> Path` — write the cookie jar to a JSON file. Uses `path`,
+  or `cookie_file` when omitted. Raises `ValueError` if neither is set.
+- `load_cookies(path=None)` — read a cookie file (or flat `{name: value}` JSON) and
+  apply it.
 
-Both clients expose the same cookie methods from `_BaseSilverClient`:
+See [Authentication](authentication.md) for the file format.
 
-| Method | Description |
-| --- | --- |
-| `set_cookies(cookies=None, *, passport_login=None, device_id=None, silver_website_session=None)` | Adds or updates cookies on the session. Domains follow `cookie_domain(name)`. Setting `device_id` also sets `self.udid`. |
-| `save_cookies(path=None) -> Path` | Writes the jar as a JSON array of `{name, value, domain, path, expires, secure}`. Uses `path`, or `cookie_file` when omitted; creates parent directories. Raises `ValueError` if neither is available. |
-| `load_cookies(path=None)` | Reads a file written by `save_cookies()` or a flat `{name: value}` JSON object and applies it. |
+## Client attributes
 
-See [Authentication & Cookies](authentication.md) for the file format and persistence
-details.
+- `client.token` — the last [`TokenInfo`](models-and-errors.md#tokeninfo) from
+  `fetch_current_token()`, or `None`.
+- `client.udid` — the device ID in use, if known.
+- `client.lang`, `client.app_id`, `client.timeout`, `client.cookie_file`,
+  `client.auto_save_cookies` — the configuration in effect.
+- `client.session` — the underlying `requests.Session` / `httpx.AsyncClient`.
 
-## API methods (shared signatures)
+## API methods
 
-| Method | Returns | Summary |
+| Method | Returns | Guide |
 | --- | --- | --- |
-| `fetch_current_token(*, channel_token=None, hei_token=None, udid=None)` | `TokenInfo` | Exchange/refresh `passportLogin` for active game tokens. |
-| `get_roles(*, role_query_scope="ALL", **filters)` | `list[Role]` | Query characters linked to the Elementa account. |
-| `redeem_code(code, *, role_id=None, world_id=None, lang=None, utm_source="", utm_medium="", utm_campaign="", raise_for_code=False)` | `ExchangeResult` | Redeem a gift code. |
-| `get_gift_history(*, role_id=None, world_id=None, page=1, lang=None)` | `GiftHistoryPage` | Fetch redeemed gift history. |
+| `fetch_current_token(...)` | `TokenInfo` | [Refreshing Tokens](api/fetch-current-token.md) |
+| `get_roles(...)` | `list[Role]` | [Listing Characters](api/get-roles.md) |
+| `redeem_code(code, ...)` | `ExchangeResult` | [Redeeming a Gift Code](api/redeem-code.md) |
+| `get_gift_history(...)` | `GiftHistoryPage` | [Checking Gift History](api/get-gift-history.md) |
 
-On `SilverAsyncClient` every one of these is a coroutine: call it with `await`.
-Full parameter tables, payloads, return values and errors are on the
-[API Features](features.md) page.
+On `SilverAsyncClient` every one of these is a coroutine — call it with `await`.
 
-## Transport-level errors
+## Errors
 
-Both clients call `raise_for_status()` on every HTTP response, so transport failures
-surface as `requests.HTTPError` (sync) or `httpx.HTTPStatusError` (async); they are not
-wrapped in `SilverPalaceError`. Library-specific failures are documented under
-[Models & Errors](models-and-errors.md#exceptions).
+HTTP failures are not wrapped: both clients call `raise_for_status()` on every
+response, so a non-2xx reply raises `requests.HTTPError` (sync) or
+`httpx.HTTPStatusError` (async). Errors reported by the service itself are documented
+under [Models & Errors](models-and-errors.md#exceptions).
 
-## Async parity example
+## A complete async example
 
 ```python
 import asyncio
