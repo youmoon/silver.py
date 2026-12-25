@@ -18,5 +18,8 @@ dependencies = [
 where = ["."]
 include = ["silverpalace*"]
 
+[dependency-groups]
+docs = ["mkdocs-material>=9.5"]
+
 [tool.uv]
 package = true

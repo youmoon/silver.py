@@ -7,3 +7,4 @@ build/
 cookies.json
 *.har
 .env
+site/
