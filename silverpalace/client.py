@@ -1,46 +1,27 @@
-"""High-level client for Silver Palace web endpoints, inspired by genshin.py."""
+"""Synchronous client for Silver Palace web endpoints, backed by ``requests``."""
 
 from __future__ import annotations
 
-import json
-import uuid
 from pathlib import Path
 from typing import Any, Mapping
 
 import requests
 
-from .crypto import (
-    DEFAULT_SERVER_PUBLIC_KEY_B64,
-    decrypt_response,
-    encrypt_payload,
+from ._base import (
+    DEFAULT_APP_ID,
+    DEFAULT_DC_APP_ID,
+    DEFAULT_USER_AGENT,
+    GIFT_API_BASE_URL,
+    LOGIN_BASE_URL,
+    WEB_BASE_URL,
+    _BaseSilverClient,
 )
-from .errors import (
-    AuthError,
-    ExchangeError,
-    RoleQueryError,
-)
-from .models import (
-    ExchangeResult,
-    GiftHistoryPage,
-    GiftRecord,
-    Role,
-    TokenInfo,
-)
-
-LOGIN_BASE_URL = "https://login.elementagames.com/v3"
-WEB_BASE_URL = "https://silverpalace.elementagames.com"
-GIFT_API_BASE_URL = f"{WEB_BASE_URL}/server/index.php"
-
-DEFAULT_APP_ID = "silver"
-DEFAULT_DC_APP_ID = "sdk_jssdken_prod"
-DEFAULT_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
-)
+from .crypto import DEFAULT_SERVER_PUBLIC_KEY_B64, encrypt_payload
+from .errors import RoleQueryError
+from .models import ExchangeResult, GiftHistoryPage, Role, TokenInfo
 
 
-class Client:
+class SilverClient(_BaseSilverClient):
     """Synchronous Silver Palace API client with automatic cookie persistence.
 
     Uses ``requests.Session`` so sliding ``Set-Cookie`` updates (especially
@@ -67,42 +48,16 @@ class Client:
         timeout: float = 15.0,
         session: requests.Session | None = None,
     ) -> None:
-        self.app_id = app_id
-        self.dc_app_id = dc_app_id
-        self.lang = lang
-        self.server_public_key_b64 = server_public_key_b64
-        self.cookie_file = Path(cookie_file) if cookie_file is not None else None
-        self.auto_save_cookies = auto_save_cookies
-        self.timeout = timeout
-
         self.session = session or requests.Session()
         self.session.headers.setdefault("User-Agent", DEFAULT_USER_AGENT)
-        self.session_id = str(uuid.uuid4())
-        self.udid: str | None = None
-        self.token: TokenInfo | None = None
+        super().__init__(
+            cookies, passport_login=passport_login, device_id=device_id,
+            silver_website_session=silver_website_session, app_id=app_id,
+            dc_app_id=dc_app_id, lang=lang, server_public_key_b64=server_public_key_b64,
+            cookie_file=cookie_file, auto_save_cookies=auto_save_cookies, timeout=timeout,
+        )
 
-        if self.cookie_file is not None and self.cookie_file.exists():
-            self.load_cookies(self.cookie_file)
-        if cookies or passport_login or device_id or silver_website_session:
-            self.set_cookies(
-                cookies,
-                passport_login=passport_login,
-                device_id=device_id,
-                silver_website_session=silver_website_session,
-            )
-
-    @classmethod
-    def from_cookie_file(
-        cls,
-        path: str | Path,
-        *,
-        auto_save_cookies: bool = True,
-        **kwargs: Any,
-    ) -> Client:
-        """Create a client backed by a JSON cookie jar file."""
-        return cls(cookie_file=path, auto_save_cookies=auto_save_cookies, **kwargs)
-
-    def __enter__(self) -> Client:
+    def __enter__(self) -> SilverClient:
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
@@ -110,171 +65,42 @@ class Client:
 
     def close(self) -> None:
         """Optional cleanup: save cookies if configured and close the session."""
-        if self.auto_save_cookies and self.cookie_file is not None:
-            self.save_cookies(self.cookie_file)
+        self._maybe_save_cookies()
         self.session.close()
 
-    # ------------------------------------------------------------------
-    # Cookie helpers
-    # ------------------------------------------------------------------
+    # -- Transport hooks ---------------------------------------------------
 
-    def set_cookies(
-        self,
-        cookies: Mapping[str, str] | None = None,
-        *,
-        passport_login: str | None = None,
-        device_id: str | None = None,
-        silver_website_session: str | None = None,
+    def _cookie_jar(self) -> requests.cookies.RequestsCookieJar:
+        return self.session.cookies
+
+    def _set_cookie(
+        self, name: str, value: str, *, domain: str, path: str = "/",
+        expires: int | float | None = None, secure: bool = False,
     ) -> None:
-        """Set Elementa / Silver Palace cookies on the underlying session."""
-        if cookies:
-            for name, value in cookies.items():
-                if not value:
-                    continue
-                domain = (
-                    "silverpalace.elementagames.com"
-                    if name == "silver_website_session"
-                    else ".elementagames.com"
-                )
-                self.session.cookies.set(name, value, domain=domain, path="/")
-                if name == "he_passport_device_id" and not self.udid:
-                    self.udid = value
+        self.session.cookies.set(
+            name, value, domain=domain, path=path, expires=expires, secure=secure,
+        )
 
-        if passport_login:
-            self.session.cookies.set(
-                "passportLogin",
-                passport_login,
-                domain=".elementagames.com",
-                path="/",
-            )
-        if device_id:
-            self.session.cookies.set(
-                "he_passport_device_id",
-                device_id,
-                domain=".elementagames.com",
-                path="/",
-            )
-            self.udid = device_id
-        if silver_website_session:
-            self.session.cookies.set(
-                "silver_website_session",
-                silver_website_session,
-                domain="silverpalace.elementagames.com",
-                path="/",
-            )
-
-    def save_cookies(self, path: str | Path | None = None) -> Path:
-        """Persist ``session.cookies`` (including expiry updates) to JSON."""
-        target = Path(path) if path is not None else self.cookie_file
-        if target is None:
-            raise ValueError("No cookie file path provided")
-
-        data = [
-            {
-                "name": c.name,
-                "value": c.value,
-                "domain": c.domain,
-                "path": c.path,
-                "expires": c.expires,
-                "secure": c.secure,
-            }
-            for c in self.session.cookies
-        ]
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        return target
-
-    def load_cookies(self, path: str | Path | None = None) -> None:
-        """Load cookies saved by :meth:`save_cookies` (or a flat ``{name: value}`` dict)."""
-        target = Path(path) if path is not None else self.cookie_file
-        if target is None:
-            raise ValueError("No cookie file path provided")
-
-        raw = json.loads(target.read_text(encoding="utf-8"))
-        if isinstance(raw, dict):
-            self.set_cookies(raw)
-            return
-
-        for entry in raw:
-            if not isinstance(entry, dict) or not entry.get("name"):
-                continue
-            self.session.cookies.set(
-                name=entry["name"],
-                value=entry.get("value", ""),
-                domain=entry.get("domain", ".elementagames.com"),
-                path=entry.get("path", "/"),
-                expires=entry.get("expires"),
-                secure=bool(entry.get("secure", True)),
-            )
-            if entry["name"] == "he_passport_device_id" and not self.udid:
-                self.udid = entry.get("value")
-
-    def _maybe_save_cookies(self) -> None:
-        if self.auto_save_cookies and self.cookie_file is not None:
-            self.save_cookies(self.cookie_file)
-
-    # ------------------------------------------------------------------
-    # Low-level transports
-    # ------------------------------------------------------------------
+    # -- Low-level transports ----------------------------------------------
 
     def _encrypted_post(
-        self,
-        path: str,
-        payload: dict[str, Any],
-        *,
-        extra_headers: dict[str, str] | None = None,
+        self, path: str, payload: dict[str, Any],
+        *, extra_headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        envelope = encrypt_payload(
-            payload,
-            server_public_key_b64=self.server_public_key_b64,
-        )
-        headers = {
-            "Accept": "*/*",
-            "Content-Type": "application/json; charset=UTF-8",
-            "Lys-Service": "web",
-            "Lys-Client-Pub": envelope.client_pub_b64,
-            "lys-request-base64encoded": "true",
-            "Lys-SessionId": self.session_id,
-            "Lys-TraceId": str(uuid.uuid4()),
-            "Origin": WEB_BASE_URL,
-            "Referer": f"{WEB_BASE_URL}/",
-        }
-        if extra_headers:
-            headers.update(extra_headers)
-
-        url = f"{LOGIN_BASE_URL}{path}"
+        envelope = encrypt_payload(payload, server_public_key_b64=self.server_public_key_b64)
+        headers = self._build_encrypted_headers(envelope, extra_headers=extra_headers)
         resp = self.session.post(
-            url,
-            data=envelope.body_b64,
-            headers=headers,
-            timeout=self.timeout,
+            f"{LOGIN_BASE_URL}{path}", data=envelope.body_b64,
+            headers=headers, timeout=self.timeout,
         )
         resp.raise_for_status()
         self._maybe_save_cookies()
-
-        body_text = resp.text.strip()
-        if not body_text:
-            return {}
-
-        # SDK responses are Base64 AES-GCM strings; fall back to JSON if plain.
-        decoded = decrypt_response(body_text, envelope.shared_key)
-        if isinstance(decoded, dict):
-            return decoded
-        return {"raw": decoded}
+        return self._parse_encrypted_body(resp.text, envelope.shared_key)
 
     def _gift_post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
-        url = f"{GIFT_API_BASE_URL}{path}"
-        headers = {
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "Origin": WEB_BASE_URL,
-            "Referer": f"{WEB_BASE_URL}/special/gift/",
-        }
         resp = self.session.post(
-            url,
-            json=payload,
-            headers=headers,
-            timeout=self.timeout,
+            f"{GIFT_API_BASE_URL}{path}", json=payload,
+            headers=self._build_gift_headers(), timeout=self.timeout,
         )
         resp.raise_for_status()
         self._maybe_save_cookies()
@@ -285,75 +111,33 @@ class Client:
             return self.fetch_current_token()
         return self.token
 
-    # ------------------------------------------------------------------
-    # Public API methods
-    # ------------------------------------------------------------------
+    # -- Public API methods ------------------------------------------------
 
     def fetch_current_token(
-        self,
-        *,
-        channel_token: str | None = None,
-        hei_token: str | None = None,
+        self, *, channel_token: str | None = None, hei_token: str | None = None,
         udid: str | None = None,
     ) -> TokenInfo:
         """Exchange/refresh ``passportLogin`` cookie for active game tokens."""
-        device_id = (
-            udid
-            or self.udid
-            or self.session.cookies.get("he_passport_device_id")
-            or str(uuid.uuid4())
+        payload = self._build_token_payload(
+            channel_token=channel_token, hei_token=hei_token, udid=udid,
         )
-        payload: dict[str, Any] = {
-            "appId": self.app_id,
-            "udid": device_id,
-        }
-        if channel_token is not None:
-            payload["channelToken"] = channel_token
-        if hei_token is not None:
-            payload["heiToken"] = hei_token
-
         data = self._encrypted_post("/api/v3/fetchCurrentToken", payload)
-        code = data.get("code")
-        if code not in (None, 0):
-            raise AuthError(code, str(data.get("message", "fetchCurrentToken failed")), raw=data)
+        self.token = self._parse_token_response(data)
+        return self.token
 
-        ret = data.get("ret") if isinstance(data.get("ret"), dict) else data
-        token = TokenInfo.from_dict(ret)
-        self.token = token
-        return token
-
-    def get_roles(
-        self,
-        *,
-        role_query_scope: str = "ALL",
-        **filters: Any,
-    ) -> list[Role]:
+    def get_roles(self, *, role_query_scope: str = "ALL", **filters: Any) -> list[Role]:
         """Query characters linked to the authenticated Elementa account."""
-        payload: dict[str, Any] = {"roleQueryScope": role_query_scope, **filters}
         data = self._encrypted_post(
             "/api/v3/passport/role/query",
-            payload,
+            self._build_roles_payload(role_query_scope, **filters),
             extra_headers={"Lys-DcAppId": self.dc_app_id},
         )
-        code = data.get("code")
-        if code not in (None, 0):
-            raise RoleQueryError(code, str(data.get("message", "Failed to query roles")), raw=data)
-
-        ret = data.get("ret") if isinstance(data.get("ret"), dict) else {}
-        items = ret.get("list") if isinstance(ret.get("list"), list) else []
-        return [Role.from_dict(item) for item in items if isinstance(item, dict)]
+        return self._parse_roles_response(data)
 
     def redeem_code(
-        self,
-        code: str,
-        *,
-        role_id: str | None = None,
-        world_id: str | None = None,
-        lang: str | None = None,
-        utm_source: str = "",
-        utm_medium: str = "",
-        utm_campaign: str = "",
-        raise_for_code: bool = False,
+        self, code: str, *, role_id: str | None = None, world_id: str | None = None,
+        lang: str | None = None, utm_source: str = "", utm_medium: str = "",
+        utm_campaign: str = "", raise_for_code: bool = False,
     ) -> ExchangeResult:
         """Redeem a gift code on ``/server/index.php/gift/exchange``."""
         token = self._require_token()
@@ -364,35 +148,16 @@ class Client:
             role_id = role_id or roles[0].role_uid
             world_id = world_id or roles[0].server_id
 
-        payload = {
-            "channelToken": token.channel_token,
-            "channelName": token.channel_name,
-            "heiToken": token.hei_token,
-            "passportId": token.passport_id,
-            "roleId": role_id,
-            "worldId": world_id,
-            "code": code.strip(),
-            "lang": lang or self.lang,
-            "utm_source": utm_source,
-            "utm_medium": utm_medium,
-            "utm_campaign": utm_campaign,
-        }
+        payload = self._build_exchange_payload(
+            token, code, role_id=role_id, world_id=world_id, lang=lang,
+            utm_source=utm_source, utm_medium=utm_medium, utm_campaign=utm_campaign,
+        )
         data = self._gift_post("/gift/exchange", payload)
-        resp_code = int(data.get("code", -1))
-        desc = str(data.get("desc", ""))
-        result = ExchangeResult(ok=resp_code == 0, code=resp_code, message=desc, raw=data)
-
-        if raise_for_code and not result.ok:
-            raise ExchangeError(resp_code, desc, raw=data)
-        return result
+        return self._parse_exchange_response(data, raise_for_code=raise_for_code)
 
     def get_gift_history(
-        self,
-        *,
-        role_id: str | None = None,
-        world_id: str | None = None,
-        page: int = 1,
-        lang: str | None = None,
+        self, *, role_id: str | None = None, world_id: str | None = None,
+        page: int = 1, lang: str | None = None,
     ) -> GiftHistoryPage:
         """Fetch redeemed gift history from ``/server/index.php/gift/history``."""
         token = self._require_token()
@@ -403,28 +168,8 @@ class Client:
             role_id = roles[0].role_uid
             world_id = world_id or roles[0].server_id
 
-        payload: dict[str, Any] = {
-            "channelToken": token.channel_token,
-            "channelName": token.channel_name,
-            "heiToken": token.hei_token,
-            "passportId": token.passport_id,
-            "roleId": role_id,
-            "page": page,
-            "lang": lang or self.lang,
-        }
-        if world_id:
-            payload["worldId"] = world_id
-
-        data = self._gift_post("/gift/history", payload)
-        if int(data.get("code", -1)) != 0:
-            raise ExchangeError(data.get("code"), str(data.get("desc", "")), raw=data)
-
-        inner = data.get("data") if isinstance(data.get("data"), dict) else {}
-        raw_list = inner.get("list") if isinstance(inner.get("list"), list) else []
-        records = [GiftRecord.from_dict(item) for item in raw_list if isinstance(item, dict)]
-        return GiftHistoryPage(
-            records=records,
-            total=int(inner.get("total", len(records))),
-            page=int(inner.get("page", page)),
-            limit=int(inner.get("limit", 10)),
+        payload = self._build_history_payload(
+            token, role_id=role_id, world_id=world_id, page=page, lang=lang,
         )
+        data = self._gift_post("/gift/history", payload)
+        return self._parse_history_response(data, page=page)

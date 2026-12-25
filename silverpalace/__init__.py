@@ -1,7 +1,7 @@
 """Silver Palace (Elementa Games) unofficial Python API wrapper."""
 
-from .async_client import AsyncClient
-from .client import Client
+from .async_client import SilverAsyncClient
+from .client import SilverClient
 from .crypto import (
     DEFAULT_SERVER_PUBLIC_KEY_B64,
     EncryptedEnvelope,
@@ -24,15 +24,9 @@ from .models import (
     TokenInfo,
 )
 
-# genshin.py-style convenience aliases: SilverClient is async, SyncClient is sync.
-SilverClient = AsyncClient
-SyncClient = Client
-
 __all__ = [
-    "Client",
-    "AsyncClient",
     "SilverClient",
-    "SyncClient",
+    "SilverAsyncClient",
     "EncryptedEnvelope",
     "DEFAULT_SERVER_PUBLIC_KEY_B64",
     "encrypt_payload",
