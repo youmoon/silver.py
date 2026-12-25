@@ -20,7 +20,7 @@ Passport(
     device_id=None,
     silver_website_session=None,
     app_id="silver",
-    lang="ko",
+    lang="en",
     cookie_file=None,
     auto_save_cookies=True,
     timeout=15.0,
@@ -37,7 +37,7 @@ The options you'll actually reach for:
 - `cookie_file` — a JSON file the cookies are loaded from and saved back to.
 - `auto_save_cookies` — save refreshed cookies to `cookie_file` after every request
   (default `True`).
-- `lang` — default language for gift calls (default `"ko"`).
+- `lang` — default language for gift calls (default `"en"`).
 - `timeout` — request timeout in seconds (default `15.0`).
 - `session` — bring your own `requests.Session` / `httpx.AsyncClient`.
 - `app_id` — application ID sent with login calls (default `"silver"`).

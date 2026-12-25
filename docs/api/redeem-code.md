@@ -104,7 +104,7 @@ for code in codes:
 ## Changing the language
 
 `lang=` picks the language used for the gift service; it defaults to `client.lang`
-(`"ko"`). Tracking parameters `utm_source`, `utm_medium` and `utm_campaign` are also
+(`"en"`). Tracking parameters `utm_source`, `utm_medium` and `utm_campaign` are also
 accepted and default to empty strings:
 
 ```python

@@ -43,7 +43,7 @@ class AsyncPassport(_BasePassport):
         silver_website_session: str | None = None,
         app_id: str = DEFAULT_APP_ID,
         dc_app_id: str = DEFAULT_DC_APP_ID,
-        lang: str = "ko",
+        lang: str = "en",
         server_public_key_b64: str = DEFAULT_SERVER_PUBLIC_KEY_B64,
         cookie_file: str | Path | None = None,
         auto_save_cookies: bool = True,

@@ -75,7 +75,7 @@ while True:
 ## Changing the language
 
 `lang=` sets the language used for the gift service. It defaults to `client.lang`
-(`"ko"`):
+(`"en"`):
 
 ```python
 page = client.get_gift_history(lang="en")

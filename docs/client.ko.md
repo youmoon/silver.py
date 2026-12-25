@@ -21,7 +21,7 @@ Passport(
     device_id=None,
     silver_website_session=None,
     app_id="silver",
-    lang="ko",
+    lang="en",
     cookie_file=None,
     auto_save_cookies=True,
     timeout=15.0,
@@ -38,7 +38,7 @@ Passport(
 - `cookie_file` — 쿠키를 읽어 들이고 다시 저장할 JSON 파일.
 - `auto_save_cookies` — 요청마다 갱신된 쿠키를 `cookie_file`에 저장할지 (기본
   `True`).
-- `lang` — 선물 관련 호출의 기본 언어 (기본 `"ko"`).
+- `lang` — 선물 관련 호출의 기본 언어 (기본 `"en"`).
 - `timeout` — 요청 타임아웃(초) (기본 `15.0`).
 - `session` — 직접 만든 `requests.Session` / `httpx.AsyncClient`를 넘길 수 있습니다.
 - `app_id` — 로그인 호출에 함께 보내는 애플리케이션 ID (기본 `"silver"`).

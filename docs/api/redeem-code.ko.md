@@ -104,7 +104,7 @@ for code in codes:
 ## 언어를 바꾸려면
 
 `lang=`으로 선물 서비스에 보내는 언어를 정할 수 있습니다. 기본값은 `client.lang`
-(`"ko"`)입니다. `utm_source`, `utm_medium`, `utm_campaign`도 받으며 기본값은 빈
+(`"en"`)입니다. `utm_source`, `utm_medium`, `utm_campaign`도 받으며 기본값은 빈
 문자열입니다.
 
 ```python
