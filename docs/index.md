@@ -9,8 +9,8 @@ Unofficial Python API wrapper for **Silver Palace** (Elementa Games) web endpoin
 
 ## Features
 
-- **Sync and async clients** — `SilverClient` (built on `requests`) and
-  `SilverAsyncClient` (built on `httpx`) expose the same methods.
+- **Sync and async clients** — `Passport` (built on `requests`) and
+  `AsyncPassport` (built on `httpx`) expose the same methods.
 - **Cookie-based sign-in** — reuse the cookies of an already signed-in Elementa web
   session. Cookies the server refreshes stay up to date in the session and, when a
   `cookie_file` is configured, are written back to disk automatically.
@@ -47,9 +47,9 @@ uv sync --group docs
 ## Quick start
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -66,9 +66,9 @@ the paired device ID the token request fails with
 With a cookie file, so refreshed cookies are persisted between runs:
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient.from_cookie_file("cookies.json") as client:
+with Passport.from_cookie_file("cookies.json") as client:
     for role in client.get_roles():
         print(role.role_name, role.role_uid, role.server_id)
 ```
@@ -78,11 +78,11 @@ Async is the same, with `await`:
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+    async with AsyncPassport.from_cookie_file("cookies.json") as client:
         roles = await client.get_roles()
         print(roles)
 
@@ -94,14 +94,14 @@ asyncio.run(main())
 
 | Import | Contents |
 | --- | --- |
-| `from silverpalace import SilverClient, SilverAsyncClient` | Synchronous and asynchronous clients |
+| `from silverpalace import Passport, AsyncPassport` | Synchronous and asynchronous clients |
 | `from silverpalace import APIEnvelope, TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | Response models (Pydantic v2) |
 | `from silverpalace import SilverPalaceError, APIError, AuthError, RoleQueryError, ExchangeError, CryptoError` | Exceptions |
 
 The package is `silverpalace` while the project is named `silver.py`:
 
 ```python
-from silverpalace import SilverClient  # package import name
+from silverpalace import Passport  # package import name
 ```
 
 ## Documentation

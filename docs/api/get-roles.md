@@ -6,9 +6,9 @@ one is a [`Role`](../models-and-errors.md#role) with its name, UID and server.
 ## The basics
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -66,11 +66,11 @@ result = client.redeem_code(
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+    async with AsyncPassport.from_cookie_file("cookies.json") as client:
         roles = await client.get_roles()
         for role in roles:
             print(role.role_name, role.role_uid, role.server_id)
@@ -85,9 +85,9 @@ If the service answers with an error code, [`RoleQueryError`](../models-and-erro
 is raised:
 
 ```python
-from silverpalace import RoleQueryError, SilverClient
+from silverpalace import RoleQueryError, Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )

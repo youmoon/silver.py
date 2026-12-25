@@ -15,7 +15,7 @@ from ._base import (
     GIFT_API_BASE_URL,
     LOGIN_BASE_URL,
     WEB_BASE_URL,
-    _BaseSilverClient,
+    _BasePassport,
     make_cookie,
 )
 from .crypto import DEFAULT_SERVER_PUBLIC_KEY_B64, encrypt_payload
@@ -23,7 +23,7 @@ from .errors import RoleQueryError
 from .models import ExchangeResult, GiftHistoryPage, Role, TokenInfo
 
 
-class SilverAsyncClient(_BaseSilverClient):
+class AsyncPassport(_BasePassport):
     """Asynchronous Silver Palace API client with automatic cookie persistence.
 
     Uses ``httpx.AsyncClient`` so sliding ``Set-Cookie`` updates (especially
@@ -65,7 +65,7 @@ class SilverAsyncClient(_BaseSilverClient):
             cookie_file=cookie_file, auto_save_cookies=auto_save_cookies, timeout=timeout,
         )
 
-    async def __aenter__(self) -> SilverAsyncClient:
+    async def __aenter__(self) -> AsyncPassport:
         return self
 
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:

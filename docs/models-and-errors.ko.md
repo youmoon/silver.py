@@ -21,7 +21,7 @@ Role.model_validate({"roleUid": "1000000001", "serverId": "1000000001"})
 
 `from silverpalace import ...`로 가져올 수 있는 것:
 
-- 클라이언트: `SilverClient`, `SilverAsyncClient`
+- 클라이언트: `Passport`, `AsyncPassport`
 - 모델: `APIEnvelope`, `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult`
 - 오류: `SilverPalaceError`, `CryptoError`, `APIError`, `AuthError`, `RoleQueryError`, `ExchangeError`
 
@@ -202,11 +202,11 @@ from silverpalace import (
     CryptoError,
     ExchangeError,
     RoleQueryError,
-    SilverClient,
+    Passport,
     SilverPalaceError,
 )
 
-client = SilverClient(passport_login="YOUR_PASSPORT_LOGIN", device_id="YOUR_DEVICE_ID")
+client = Passport(passport_login="YOUR_PASSPORT_LOGIN", device_id="YOUR_DEVICE_ID")
 
 try:
     roles = client.get_roles()

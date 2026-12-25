@@ -4,17 +4,17 @@
 
 | 클래스 | 임포트 | 기반 |
 | --- | --- | --- |
-| `SilverClient` | `from silverpalace import SilverClient` | `requests.Session` |
-| `SilverAsyncClient` | `from silverpalace import SilverAsyncClient` | `httpx.AsyncClient` |
+| `Passport` | `from silverpalace import Passport` | `requests.Session` |
+| `AsyncPassport` | `from silverpalace import AsyncPassport` | `httpx.AsyncClient` |
 
 두 클라이언트의 메서드, 파라미터, 쿠키 도우미는 모두 똑같습니다.
-`SilverAsyncClient`에서는 모든 메서드가 코루틴이라 `await`를 붙여 부르기만 하면
+`AsyncPassport`에서는 모든 메서드가 코루틴이라 `await`를 붙여 부르기만 하면
 됩니다.
 
 ## 클라이언트 만들기
 
 ```python
-SilverClient(
+Passport(
     cookies=None,
     *,
     passport_login=None,
@@ -49,8 +49,8 @@ SilverClient(
 `from_cookie_file()`은 두 클라이언트 모두에 있는 간단한 생성자입니다.
 
 ```python
-client = SilverClient.from_cookie_file("cookies.json")
-client = SilverClient.from_cookie_file("cookies.json", auto_save_cookies=False, timeout=30.0)
+client = Passport.from_cookie_file("cookies.json")
+client = Passport.from_cookie_file("cookies.json", auto_save_cookies=False, timeout=30.0)
 ```
 
 ## 클라이언트 사용하기
@@ -59,9 +59,9 @@ client = SilverClient.from_cookie_file("cookies.json", auto_save_cookies=False, 
 끝나면 `close()`를 부르면 됩니다.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -72,9 +72,9 @@ client.close()
 `with`를 쓰면 나갈 때 `close()`가 대신 실행됩니다.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     for role in client.get_roles():
         print(role.role_name, role.role_uid, role.server_id)
 ```
@@ -87,11 +87,11 @@ with SilverClient(cookie_file="cookies.json") as client:
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient(cookie_file="cookies.json") as client:
+    async with AsyncPassport(cookie_file="cookies.json") as client:
         roles = await client.get_roles()
         token = await client.fetch_current_token()
         print(token.channel_name, roles)
@@ -102,7 +102,7 @@ asyncio.run(main())
 
 `await client.aclose()`는 쿠키를 저장하고 세션을 닫습니다.
 
-`aclose()` 뒤에도 `SilverAsyncClient`를 계속 쓰면, 클라이언트가 직접 만든 세션은 다음
+`aclose()` 뒤에도 `AsyncPassport`를 계속 쓰면, 클라이언트가 직접 만든 세션은 다음
 호출 때 자동으로 다시 만들어집니다. 직접 넘긴 세션(`session=...`)은 다시 만들지
 않으며, 닫힌 세션을 쓰려고 하면 `RuntimeError`가 납니다.
 
@@ -145,7 +145,7 @@ asyncio.run(main())
 | `redeem_code(code, ...)` | `ExchangeResult` | [리딤 코드 입력하기](api/redeem-code.md) |
 | `get_gift_history(...)` | `GiftHistoryPage` | [선물 내역 보기](api/get-gift-history.md) |
 
-`SilverAsyncClient`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
+`AsyncPassport`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
 
 모든 응답 모델은 Pydantic v2 모델이라 `model_dump()`, `model_dump_json()`,
 `model_validate()`를 그대로 쓸 수 있습니다 — [모델 및 오류](models-and-errors.md) 참고.
@@ -164,11 +164,11 @@ HTTP 실패는 감싸지 않습니다. 두 클라이언트 모두 응답마다 `
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient(
+    async with AsyncPassport(
         passport_login="YOUR_PASSPORT_LOGIN",
         device_id="YOUR_HE_PASSPORT_DEVICE_ID",
     ) as client:

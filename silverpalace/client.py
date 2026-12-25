@@ -14,14 +14,14 @@ from ._base import (
     GIFT_API_BASE_URL,
     LOGIN_BASE_URL,
     WEB_BASE_URL,
-    _BaseSilverClient,
+    _BasePassport,
 )
 from .crypto import DEFAULT_SERVER_PUBLIC_KEY_B64, encrypt_payload
 from .errors import RoleQueryError
 from .models import ExchangeResult, GiftHistoryPage, Role, TokenInfo
 
 
-class SilverClient(_BaseSilverClient):
+class Passport(_BasePassport):
     """Synchronous Silver Palace API client with automatic cookie persistence.
 
     Uses ``requests.Session`` so sliding ``Set-Cookie`` updates (especially
@@ -57,7 +57,7 @@ class SilverClient(_BaseSilverClient):
             cookie_file=cookie_file, auto_save_cookies=auto_save_cookies, timeout=timeout,
         )
 
-    def __enter__(self) -> SilverClient:
+    def __enter__(self) -> Passport:
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:

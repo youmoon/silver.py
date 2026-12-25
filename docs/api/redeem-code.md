@@ -6,9 +6,9 @@ role, the first one on the account is used.
 ## The basics
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -56,9 +56,9 @@ else:
 Pass `raise_for_code=True` if you'd rather catch a failed redemption:
 
 ```python
-from silverpalace import ExchangeError, SilverClient
+from silverpalace import ExchangeError, Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -116,11 +116,11 @@ result = client.redeem_code("YOUR-GIFT-CODE", lang="en")
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+    async with AsyncPassport.from_cookie_file("cookies.json") as client:
         result = await client.redeem_code("YOUR-GIFT-CODE")
         print(result.ok, result.code, result.message)
 
@@ -131,9 +131,9 @@ asyncio.run(main())
 ## Catching errors
 
 ```python
-from silverpalace import AuthError, ExchangeError, RoleQueryError, SilverClient
+from silverpalace import AuthError, ExchangeError, RoleQueryError, Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )

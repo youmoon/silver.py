@@ -9,9 +9,9 @@
 ## 기본 코드
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -63,15 +63,15 @@ token = client.fetch_current_token(udid="ANOTHER_DEVICE_ID")
 때마다 저장되어, 다음 실행은 최신 쿠키로 시작합니다.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     token = client.fetch_current_token()
     print(token.expire_time)
 
 # 이제 cookies.json에 갱신된 쿠키가 저장되어 있습니다
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     token = client.fetch_current_token()   # 최신 쿠키로 다시 요청합니다
 ```
 
@@ -80,11 +80,11 @@ with SilverClient(cookie_file="cookies.json") as client:
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+    async with AsyncPassport.from_cookie_file("cookies.json") as client:
         token = await client.fetch_current_token()
         print(token.channel_name, token.server_id, token.expire_time)
 
@@ -101,9 +101,9 @@ asyncio.run(main())
 `exc.code`를 확인하세요.
 
 ```python
-from silverpalace import AuthError, SilverClient, SilverPalaceError
+from silverpalace import AuthError, Passport, SilverPalaceError
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )

@@ -31,9 +31,9 @@ browser session, and the device ID must be the one that session was issued for.
 === "Keyword arguments"
 
     ```python
-    from silverpalace import SilverClient
+    from silverpalace import Passport
 
-    client = SilverClient(
+    client = Passport(
         passport_login="YOUR_PASSPORT_LOGIN",
         device_id="YOUR_HE_PASSPORT_DEVICE_ID",
         silver_website_session="OPTIONAL_WEBSITE_SESSION",
@@ -43,9 +43,9 @@ browser session, and the device ID must be the one that session was issued for.
 === "Cookies mapping"
 
     ```python
-    from silverpalace import SilverClient
+    from silverpalace import Passport
 
-    client = SilverClient(
+    client = Passport(
         cookies={
             "passportLogin": "YOUR_PASSPORT_LOGIN",
             "he_passport_device_id": "YOUR_DEVICE_ID",
@@ -57,13 +57,13 @@ browser session, and the device ID must be the one that session was issued for.
 === "Cookie file"
 
     ```python
-    from silverpalace import SilverClient
+    from silverpalace import Passport
 
     # Loads the file if it exists, and saves cookie updates back to it.
-    client = SilverClient(cookie_file="cookies.json")
+    client = Passport(cookie_file="cookies.json")
 
     # Equivalent convenience constructor:
-    client = SilverClient.from_cookie_file("cookies.json")
+    client = Passport.from_cookie_file("cookies.json")
     ```
 
 === "At runtime"
@@ -132,9 +132,9 @@ control.
   unset.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     roles = client.get_roles()
 # cookies.json now holds the latest cookie values, including updated expiry
 ```
@@ -149,9 +149,9 @@ session. A long-running bot or script can extend it on its own with
 `update_passport()`:
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(cookie_file="cookies.json")
+client = Passport(cookie_file="cookies.json")
 
 new_passport = client.update_passport()
 print(new_passport)   # the refreshed passportLogin value

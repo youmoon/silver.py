@@ -32,9 +32,9 @@ Palace 웹사이트에 로그인한 브라우저 세션의 쿠키**를 그대로
 === "키워드 인자로"
 
     ```python
-    from silverpalace import SilverClient
+    from silverpalace import Passport
 
-    client = SilverClient(
+    client = Passport(
         passport_login="YOUR_PASSPORT_LOGIN",
         device_id="YOUR_HE_PASSPORT_DEVICE_ID",
         silver_website_session="OPTIONAL_WEBSITE_SESSION",
@@ -44,9 +44,9 @@ Palace 웹사이트에 로그인한 브라우저 세션의 쿠키**를 그대로
 === "딕셔너리로"
 
     ```python
-    from silverpalace import SilverClient
+    from silverpalace import Passport
 
-    client = SilverClient(
+    client = Passport(
         cookies={
             "passportLogin": "YOUR_PASSPORT_LOGIN",
             "he_passport_device_id": "YOUR_DEVICE_ID",
@@ -58,13 +58,13 @@ Palace 웹사이트에 로그인한 브라우저 세션의 쿠키**를 그대로
 === "쿠키 파일로"
 
     ```python
-    from silverpalace import SilverClient
+    from silverpalace import Passport
 
     # 파일이 있으면 읽어 들이고, 갱신된 쿠키도 이 파일에 다시 저장합니다.
-    client = SilverClient(cookie_file="cookies.json")
+    client = Passport(cookie_file="cookies.json")
 
     # 같은 뜻의 편의 생성자:
-    client = SilverClient.from_cookie_file("cookies.json")
+    client = Passport.from_cookie_file("cookies.json")
     ```
 
 === "실행 중에"
@@ -130,9 +130,9 @@ Palace 웹사이트에 로그인한 브라우저 세션의 쿠키**를 그대로
   두세요.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     roles = client.get_roles()
 # cookies.json에 갱신된 만료 시각을 포함한 최신 쿠키가 저장됩니다
 ```
@@ -146,9 +146,9 @@ with SilverClient(cookie_file="cookies.json") as client:
 `update_passport()`로 세션을 따로 연장할 수 있습니다.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(cookie_file="cookies.json")
+client = Passport(cookie_file="cookies.json")
 
 new_passport = client.update_passport()
 print(new_passport)   # 갱신된 passportLogin 값

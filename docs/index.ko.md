@@ -9,8 +9,8 @@
 
 ## 주요 기능
 
-- **동기·비동기 클라이언트** — `SilverClient`(`requests` 기반)와
-  `SilverAsyncClient`(`httpx` 기반)가 같은 메서드를 제공합니다.
+- **동기·비동기 클라이언트** — `Passport`(`requests` 기반)와
+  `AsyncPassport`(`httpx` 기반)가 같은 메서드를 제공합니다.
 - **쿠키로 로그인** — 이미 로그인한 Elementa 웹 세션의 쿠키를 그대로 사용합니다. 서버가
   갱신한 쿠키는 세션에 계속 반영되고, `cookie_file`을 지정하면 자동으로 파일에도
   저장됩니다.
@@ -46,9 +46,9 @@ uv sync --group docs
 ## 빠른 시작
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -65,9 +65,9 @@ ID를 넘기지 않으면 토큰 요청이
 쿠키 파일을 함께 쓰면 실행 사이에 갱신된 쿠키가 유지됩니다.
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient.from_cookie_file("cookies.json") as client:
+with Passport.from_cookie_file("cookies.json") as client:
     for role in client.get_roles():
         print(role.role_name, role.role_uid, role.server_id)
 ```
@@ -77,11 +77,11 @@ with SilverClient.from_cookie_file("cookies.json") as client:
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+    async with AsyncPassport.from_cookie_file("cookies.json") as client:
         roles = await client.get_roles()
         print(roles)
 
@@ -93,14 +93,14 @@ asyncio.run(main())
 
 | 임포트 | 내용 |
 | --- | --- |
-| `from silverpalace import SilverClient, SilverAsyncClient` | 동기·비동기 클라이언트 |
+| `from silverpalace import Passport, AsyncPassport` | 동기·비동기 클라이언트 |
 | `from silverpalace import APIEnvelope, TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | 응답 모델 (Pydantic v2) |
 | `from silverpalace import SilverPalaceError, APIError, AuthError, RoleQueryError, ExchangeError, CryptoError` | 예외 |
 
 프로젝트 이름은 `silver.py`이고 패키지 이름은 `silverpalace`입니다.
 
 ```python
-from silverpalace import SilverClient  # 패키지 임포트 이름
+from silverpalace import Passport  # 패키지 임포트 이름
 ```
 
 ## 문서

@@ -9,9 +9,9 @@ refresh the token or look at your session details.
 ## The basics
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -64,15 +64,15 @@ The server refreshes your cookies on request. With a cookie file, those updated
 cookies are saved after every call, so the next run starts from the latest values:
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     token = client.fetch_current_token()
     print(token.expire_time)
 
 # cookies.json now holds the refreshed cookies for the next run
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     token = client.fetch_current_token()   # asks again with the newest cookies
 ```
 
@@ -81,11 +81,11 @@ with SilverClient(cookie_file="cookies.json") as client:
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient.from_cookie_file("cookies.json") as client:
+    async with AsyncPassport.from_cookie_file("cookies.json") as client:
         token = await client.fetch_current_token()
         print(token.channel_name, token.server_id, token.expire_time)
 
@@ -102,9 +102,9 @@ missing device ID as `code: 1028`
 `AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")` — check `exc.code`.
 
 ```python
-from silverpalace import AuthError, SilverClient, SilverPalaceError
+from silverpalace import AuthError, Passport, SilverPalaceError
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )

@@ -4,16 +4,16 @@ There are two clients, and they work the same way:
 
 | Class | Import | Built on |
 | --- | --- | --- |
-| `SilverClient` | `from silverpalace import SilverClient` | `requests.Session` |
-| `SilverAsyncClient` | `from silverpalace import SilverAsyncClient` | `httpx.AsyncClient` |
+| `Passport` | `from silverpalace import Passport` | `requests.Session` |
+| `AsyncPassport` | `from silverpalace import AsyncPassport` | `httpx.AsyncClient` |
 
 Both expose the same methods, parameters and cookie helpers — everything on
-`SilverAsyncClient` is simply a coroutine you call with `await`.
+`AsyncPassport` is simply a coroutine you call with `await`.
 
 ## Creating a client
 
 ```python
-SilverClient(
+Passport(
     cookies=None,
     *,
     passport_login=None,
@@ -48,8 +48,8 @@ Both clients send a desktop browser `User-Agent` by default. When you pass your 
 `from_cookie_file()` is a shortcut available on both clients:
 
 ```python
-client = SilverClient.from_cookie_file("cookies.json")
-client = SilverClient.from_cookie_file("cookies.json", auto_save_cookies=False, timeout=30.0)
+client = Passport.from_cookie_file("cookies.json")
+client = Passport.from_cookie_file("cookies.json", auto_save_cookies=False, timeout=30.0)
 ```
 
 ## Using a client
@@ -58,9 +58,9 @@ The context manager is optional. You can use a client directly right after creat
 it, then call `close()` when you're done:
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-client = SilverClient(
+client = Passport(
     passport_login="YOUR_PASSPORT_LOGIN",
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
@@ -71,9 +71,9 @@ client.close()
 With a context manager, `close()` runs for you on exit:
 
 ```python
-from silverpalace import SilverClient
+from silverpalace import Passport
 
-with SilverClient(cookie_file="cookies.json") as client:
+with Passport(cookie_file="cookies.json") as client:
     for role in client.get_roles():
         print(role.role_name, role.role_uid, role.server_id)
 ```
@@ -86,11 +86,11 @@ For the async client, use `async with` and `await`:
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient(cookie_file="cookies.json") as client:
+    async with AsyncPassport(cookie_file="cookies.json") as client:
         roles = await client.get_roles()
         token = await client.fetch_current_token()
         print(token.channel_name, roles)
@@ -101,7 +101,7 @@ asyncio.run(main())
 
 `await client.aclose()` saves cookies and closes the session.
 
-If you keep using a `SilverAsyncClient` after `aclose()`, a session the client created
+If you keep using an `AsyncPassport` after `aclose()`, a session the client created
 itself is recreated automatically on the next call. A session you passed in yourself
 (`session=...`) is not recreated — using it after it is closed raises
 `RuntimeError`.
@@ -145,7 +145,7 @@ See [Authentication](authentication.md) for the file format.
 | `redeem_code(code, ...)` | `ExchangeResult` | [Redeeming a Gift Code](api/redeem-code.md) |
 | `get_gift_history(...)` | `GiftHistoryPage` | [Checking Gift History](api/get-gift-history.md) |
 
-On `SilverAsyncClient` every one of these is a coroutine — call it with `await`.
+On `AsyncPassport` every one of these is a coroutine — call it with `await`.
 
 Every response model is a Pydantic v2 model: `model_dump()`, `model_dump_json()` and
 `model_validate()` work as usual — see [Models & Errors](models-and-errors.md).
@@ -163,11 +163,11 @@ or mismatched device ID raises `AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERR
 ```python
 import asyncio
 
-from silverpalace import SilverAsyncClient
+from silverpalace import AsyncPassport
 
 
 async def main() -> None:
-    async with SilverAsyncClient(
+    async with AsyncPassport(
         passport_login="YOUR_PASSPORT_LOGIN",
         device_id="YOUR_HE_PASSPORT_DEVICE_ID",
     ) as client:

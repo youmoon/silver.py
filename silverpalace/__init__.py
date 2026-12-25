@@ -1,7 +1,7 @@
 """Silver Palace (Elementa Games) unofficial Python API wrapper."""
 
-from .async_client import SilverAsyncClient
-from .client import SilverClient
+from .async_client import AsyncPassport
+from .client import Passport
 from .crypto import (
     DEFAULT_SERVER_PUBLIC_KEY_B64,
     EncryptedEnvelope,
@@ -26,8 +26,8 @@ from .models import (
 )
 
 __all__ = [
-    "SilverClient",
-    "SilverAsyncClient",
+    "Passport",
+    "AsyncPassport",
     "EncryptedEnvelope",
     "DEFAULT_SERVER_PUBLIC_KEY_B64",
     "encrypt_payload",

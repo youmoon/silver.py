@@ -1,7 +1,7 @@
 """Shared constants, cookie persistence, payload builders and response parsers.
 
-``SilverClient`` (sync, requests) and ``SilverAsyncClient`` (async, httpx)
-inherit from :class:`_BaseSilverClient`; subclasses only add the transport,
+``Passport`` (sync, requests) and ``AsyncPassport`` (async, httpx)
+inherit from :class:`_BasePassport`; subclasses only add the transport,
 cookie-jar hooks and sync/async method shells.
 """
 
@@ -37,7 +37,7 @@ WEBSITE_COOKIE_DOMAIN = "silverpalace.elementagames.com"
 # so new cookies default to the host-only login domain to avoid duplicates.
 DEFAULT_COOKIE_DOMAIN = LOGIN_COOKIE_DOMAIN
 
-_ClientT = TypeVar("_ClientT", bound="_BaseSilverClient")
+_ClientT = TypeVar("_ClientT", bound="_BasePassport")
 
 
 def cookie_domain(name: str) -> str:
@@ -64,8 +64,8 @@ def make_cookie(
     )
 
 
-class _BaseSilverClient:
-    """Transport-agnostic core shared by ``SilverClient`` and ``SilverAsyncClient``.
+class _BasePassport:
+    """Transport-agnostic core shared by ``Passport`` and ``AsyncPassport``.
 
     Subclasses set ``self.session`` and implement :meth:`_cookie_jar` and
     :meth:`_set_cookie`; everything else (cookie persistence via
