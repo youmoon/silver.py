@@ -151,12 +151,14 @@ class Passport(_BasePassport):
         return self._parse_roles_response(data)
 
     def redeem_code(
-        self, code: str, *, role_id: str | None = None, world_id: str | None = None,
+        self, code: str, *, role: Role | None = None,
+        role_id: str | None = None, world_id: str | None = None,
         lang: str | None = None, utm_source: str = "", utm_medium: str = "",
         utm_campaign: str = "", raise_for_code: bool = False,
     ) -> ExchangeResult:
         """Redeem a gift code on ``/server/index.php/gift/exchange``."""
         token = self._require_token()
+        role_id, world_id = self._resolve_role_ids(role, role_id, world_id)
         if not role_id or not world_id:
             roles = self.get_roles()
             if not roles:
@@ -175,11 +177,13 @@ class Passport(_BasePassport):
         return self._parse_exchange_response(data, raise_for_code=raise_for_code)
 
     def get_gift_history(
-        self, *, role_id: str | None = None, world_id: str | None = None,
+        self, *, role: Role | None = None,
+        role_id: str | None = None, world_id: str | None = None,
         page: int = 1, lang: str | None = None,
     ) -> GiftHistoryPage:
         """Fetch redeemed gift history from ``/server/index.php/gift/history``."""
         token = self._require_token()
+        role_id, world_id = self._resolve_role_ids(role, role_id, world_id)
         if not role_id:
             roles = self.get_roles()
             if not roles:

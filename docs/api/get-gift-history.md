@@ -35,25 +35,34 @@ the account and the first page. Both models are Pydantic models, so
 
 ## Viewing another character or server
 
-Pass `role_id` and `world_id` to look at a specific character:
+Pass the [`Role`](../models-and-errors.md#role) object to `role=` when you already have
+one — this is the recommended way:
 
 ```python
 roles = client.get_roles()
 role = roles[0]
-page = client.get_gift_history(role_id=role.role_uid, world_id=role.server_id)
+page = client.get_gift_history(role=role)
 ```
 
-When you pass `role_id` yourself, roles are not looked up. `world_id` is sent only if
-you include it.
+If you prefer, you can pass `role_id` and `world_id` directly instead:
+
+```python
+page = client.get_gift_history(
+    role_id=role.role_uid, world_id=role.server_id,
+)
+```
+
+An explicit `role_id` or `world_id` takes precedence over the matching value from
+`role=`. When you pass `role_id` (or `role=`) yourself, roles are not looked up —
+`role=` also saves you the `get_roles()` call. `world_id` is sent only if you include
+it (or `role=` supplies it).
 
 ## Fetching the next page
 
 `page` starts at `1`. Ask for the next page by number:
 
 ```python
-page = client.get_gift_history(
-    role_id=role.role_uid, world_id=role.server_id, page=2,
-)
+page = client.get_gift_history(role=role, page=2)
 print(len(page.records))
 ```
 
@@ -62,9 +71,7 @@ Or walk through every page until the total is reached:
 ```python
 page_number = 1
 while True:
-    page = client.get_gift_history(
-        role_id=role.role_uid, world_id=role.server_id, page=page_number,
-    )
+    page = client.get_gift_history(role=role, page=page_number)
     for record in page.records:
         print(record.id, record.code, record.created_at)
     if page_number * page.limit >= page.total:

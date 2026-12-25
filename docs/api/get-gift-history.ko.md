@@ -35,25 +35,34 @@ GiftHistoryPage(records=[GiftRecord(id=123, code='SAMPLECODE', role_id='10000000
 
 ## 다른 캐릭터/서버를 보려면
 
-`role_id`와 `world_id`를 넘기면 특정 캐릭터의 내역을 볼 수 있습니다.
+이미 [`Role`](../models-and-errors.md#role) 객체가 있다면 `role=`로 넘기는 것이
+권장 방식입니다:
 
 ```python
 roles = client.get_roles()
 role = roles[0]
-page = client.get_gift_history(role_id=role.role_uid, world_id=role.server_id)
+page = client.get_gift_history(role=role)
 ```
 
-`role_id`를 직접 넘기면 캐릭터 목록을 따로 조회하지 않습니다. `world_id`는 넘길
-때만 함께 보냅니다.
+원한다면 `role_id`와 `world_id`를 직접 넘겨도 됩니다:
+
+```python
+page = client.get_gift_history(
+    role_id=role.role_uid, world_id=role.server_id,
+)
+```
+
+명시적인 `role_id`나 `world_id`가 있으면 `role=`의 해당 값보다 우선합니다.
+`role_id`(또는 `role=`)를 직접 넘기면 캐릭터 목록을 따로 조회하지 않으며,
+`role=`을 쓰면 `get_roles()` 호출도 아낄 수 있습니다. `world_id`는 직접 넘기거나
+`role=`이 값을 채운 경우에만 함께 보냅니다.
 
 ## 다음 페이지를 보려면
 
 `page`는 `1`부터 시작합니다. 페이지 번호로 다음 페이지를 요청하세요.
 
 ```python
-page = client.get_gift_history(
-    role_id=role.role_uid, world_id=role.server_id, page=2,
-)
+page = client.get_gift_history(role=role, page=2)
 print(len(page.records))
 ```
 
@@ -62,9 +71,7 @@ print(len(page.records))
 ```python
 page_number = 1
 while True:
-    page = client.get_gift_history(
-        role_id=role.role_uid, world_id=role.server_id, page=page_number,
-    )
+    page = client.get_gift_history(role=role, page=page_number)
     for record in page.records:
         print(record.id, record.code, record.created_at)
     if page_number * page.limit >= page.total:

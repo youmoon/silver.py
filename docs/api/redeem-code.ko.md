@@ -72,7 +72,15 @@ except ExchangeError as exc:
 
 ## 다른 캐릭터에 넣으려면
 
-`role_id`와 `world_id`를 넘겨 캐릭터를 직접 고를 수 있습니다.
+이미 [`Role`](../models-and-errors.md#role) 객체가 있다면 `role=`로 넘기는 것이
+권장 방식입니다 — 캐릭터의 `role_uid`와 `server_id`를 한 번에 씁니다:
+
+```python
+roles = client.get_roles()
+result = client.redeem_code("YOUR-GIFT-CODE", role=roles[0])
+```
+
+원한다면 `role_id`와 `world_id`를 직접 넘겨도 됩니다:
 
 ```python
 roles = client.get_roles()
@@ -84,8 +92,10 @@ result = client.redeem_code(
 
 ID를 직접 적어도 됩니다: `client.redeem_code("YOUR-GIFT-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
 
-둘 다 생략하면 `get_roles()`의 첫 번째 캐릭터가 쓰입니다. 계정에 캐릭터가 하나도
-없으면 [`RoleQueryError`](../models-and-errors.md#rolequeryerror)가 납니다.
+명시적인 `role_id`나 `world_id`가 있으면 `role=`의 해당 값보다 우선합니다. 어느
+쪽에도 값이 없으면 `get_roles()`의 첫 번째 캐릭터가 쓰입니다 — `role=`을 넘기면
+`get_roles()`를 따로 부르지 않습니다. 계정에 캐릭터가 하나도 없으면
+[`RoleQueryError`](../models-and-errors.md#rolequeryerror)가 납니다.
 
 ## 여러 코드를 한 번에 넣으려면
 

@@ -53,16 +53,18 @@ roles = client.get_roles(role_query_scope="ALL", some_filter="value")
 
 ## 바로 리딤에 넘기려면
 
-캐릭터 정보는 보통 다른 호출에 UID와 서버 ID를 넘기려고 쓸 때가 많습니다.
-`redeem_code()`와 `get_gift_history()`는 캐릭터를 지정하지 않으면 첫 번째 캐릭터를
-알아서 고르지만, 직접 지정할 수도 있습니다.
+캐릭터 정보는 보통 다른 호출에 넘기려고 쓸 때가 많습니다. `Role` 객체를 그대로
+`role=`로 넘기는 것이 권장 방식입니다 — `redeem_code()`와 `get_gift_history()`가
+`role_uid`와 `server_id`를 함께 읽습니다:
 
 ```python
 role = client.get_roles()[0]
-result = client.redeem_code(
-    "YOUR-GIFT-CODE", role_id=role.role_uid, world_id=role.server_id,
-)
+result = client.redeem_code("YOUR-GIFT-CODE", role=role)
 ```
+
+`role_id=role.role_uid, world_id=role.server_id`를 직접 넘기는 방식도 그대로 됩니다.
+캐릭터를 지정하지 않으면 두 호출 모두 `get_roles()`의 첫 번째 캐릭터를 알아서
+고릅니다.
 
 ## 비동기로 쓰려면
 

@@ -147,6 +147,9 @@ asyncio.run(main())
 
 `AsyncPassport`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
 
+특정 캐릭터를 지정할 때는 `get_roles()`가 돌려준 `Role` 객체를 `role=`로 넘기는
+것을 권장합니다(`role_id`와 `world_id`를 따로 넘기는 대신).
+
 모든 응답 모델은 Pydantic v2 모델이라 `model_dump()`, `model_dump_json()`,
 `model_validate()`를 그대로 쓸 수 있습니다 — [모델 및 오류](models-and-errors.md) 참고.
 
@@ -177,13 +180,9 @@ async def main() -> None:
             print("이 계정에 캐릭터가 없습니다")
             return
         role = roles[0]
-        result = await client.redeem_code(
-            "YOUR_GIFT_CODE", role_id=role.role_uid, world_id=role.server_id,
-        )
+        result = await client.redeem_code("YOUR_GIFT_CODE", role=role)
         print(result.ok, result.code, result.message)
-        history = await client.get_gift_history(
-            role_id=role.role_uid, world_id=role.server_id, page=1,
-        )
+        history = await client.get_gift_history(role=role, page=1)
         print(history.total, history.page, history.limit, len(history.records))
 
 

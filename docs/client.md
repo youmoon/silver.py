@@ -147,6 +147,9 @@ See [Authentication](authentication.md) for the file format.
 
 On `AsyncPassport` every one of these is a coroutine — call it with `await`.
 
+To target a specific character, pass the `Role` object from `get_roles()` as `role=` —
+this is the recommended way, rather than passing `role_id` and `world_id` separately.
+
 Every response model is a Pydantic v2 model: `model_dump()`, `model_dump_json()` and
 `model_validate()` work as usual — see [Models & Errors](models-and-errors.md).
 
@@ -176,13 +179,9 @@ async def main() -> None:
             print("No roles on this account")
             return
         role = roles[0]
-        result = await client.redeem_code(
-            "YOUR_GIFT_CODE", role_id=role.role_uid, world_id=role.server_id,
-        )
+        result = await client.redeem_code("YOUR_GIFT_CODE", role=role)
         print(result.ok, result.code, result.message)
-        history = await client.get_gift_history(
-            role_id=role.role_uid, world_id=role.server_id, page=1,
-        )
+        history = await client.get_gift_history(role=role, page=1)
         print(history.total, history.page, history.limit, len(history.records))
 
 

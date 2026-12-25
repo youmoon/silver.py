@@ -50,16 +50,17 @@ Only Python-identifier-safe keyword arguments can be passed this way.
 
 ## Passing a character straight to redeem_code
 
-Most of the time you need a role only to give its UID and server ID to another call.
-`redeem_code()` and `get_gift_history()` pick the first role on their own, but you can
-be explicit:
+Most of the time you need a role only to hand it to another call. Pass the `Role`
+object itself with `role=` — this is the recommended way, since `redeem_code()` and
+`get_gift_history()` read both `role_uid` and `server_id` from it:
 
 ```python
 role = client.get_roles()[0]
-result = client.redeem_code(
-    "YOUR-GIFT-CODE", role_id=role.role_uid, world_id=role.server_id,
-)
+result = client.redeem_code("YOUR-GIFT-CODE", role=role)
 ```
+
+Passing `role_id=role.role_uid, world_id=role.server_id` directly still works too.
+Without a role, both calls pick the first role from `get_roles()` on their own.
 
 ## Using the async client
 

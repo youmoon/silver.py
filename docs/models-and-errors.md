@@ -213,8 +213,7 @@ try:
     if not roles:
         raise RoleQueryError(None, "No roles found for this account")
     result = client.redeem_code(
-        "YOUR-GIFT-CODE", role_id=roles[0].role_uid, world_id=roles[0].server_id,
-        raise_for_code=True,
+        "YOUR-GIFT-CODE", role=roles[0], raise_for_code=True,
     )
     print(result.ok, result.code, result.message)
 except (AuthError, RoleQueryError, ExchangeError) as exc:

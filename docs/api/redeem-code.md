@@ -72,7 +72,15 @@ except ExchangeError as exc:
 
 ## Redeeming for a specific character
 
-Give `role_id` and `world_id` to pick the character yourself:
+Pass the [`Role`](../models-and-errors.md#role) object to `role=` when you already have
+one — this is the recommended way, since it carries both `role_uid` and `server_id`:
+
+```python
+roles = client.get_roles()
+result = client.redeem_code("YOUR-GIFT-CODE", role=roles[0])
+```
+
+If you prefer, you can pass `role_id` and `world_id` directly instead:
 
 ```python
 roles = client.get_roles()
@@ -84,8 +92,10 @@ result = client.redeem_code(
 
 You can also write the IDs directly: `client.redeem_code("YOUR-GIFT-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
 
-If you leave them out, the first role from `get_roles()` is used. When the account has
-no roles at all, [`RoleQueryError`](../models-and-errors.md#rolequeryerror) is raised.
+An explicit `role_id` or `world_id` takes precedence over the matching value from
+`role=`. If a value is missing from all of these, the first role from `get_roles()` is
+used — passing `role=` skips that extra lookup. When the account has no roles at all,
+[`RoleQueryError`](../models-and-errors.md#rolequeryerror) is raised.
 
 ## Redeeming several codes
 

@@ -343,6 +343,21 @@ class _BasePassport:
     def _build_roles_payload(role_query_scope: str = "ALL", **filters: Any) -> dict[str, Any]:
         return {"roleQueryScope": role_query_scope, **filters}
 
+    @staticmethod
+    def _resolve_role_ids(
+        role: Role | None = None,
+        role_id: str | None = None,
+        world_id: str | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Fill missing role/world IDs from a ``Role`` object.
+
+        Explicit ``role_id`` / ``world_id`` arguments always take precedence.
+        """
+        if role is not None:
+            role_id = role_id or role.role_uid
+            world_id = world_id or role.server_id
+        return role_id, world_id
+
     def _build_exchange_payload(
         self, token: TokenInfo, code: str, *, role_id: str, world_id: str,
         lang: str | None = None, utm_source: str = "", utm_medium: str = "",
