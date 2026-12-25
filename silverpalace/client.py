@@ -45,13 +45,19 @@ class Client:
 
     Uses ``requests.Session`` so sliding ``Set-Cookie`` updates (especially
     ``passportLogin`` on ``login.elementagames.com``) are applied automatically
-    and saved back to disk via :meth:`save_cookies` or on context-manager exit.
+    and saved back to disk via :meth:`save_cookies`, after each request when
+    ``cookie_file`` is set, or on context-manager exit. The context manager is
+    optional: cookies can be passed directly to ``__init__`` and the client can
+    be used immediately, with :meth:`close` as an optional cleanup.
     """
 
     def __init__(
         self,
         cookies: Mapping[str, str] | None = None,
         *,
+        passport_login: str | None = None,
+        device_id: str | None = None,
+        silver_website_session: str | None = None,
         app_id: str = DEFAULT_APP_ID,
         dc_app_id: str = DEFAULT_DC_APP_ID,
         lang: str = "ko",
@@ -77,8 +83,13 @@ class Client:
 
         if self.cookie_file is not None and self.cookie_file.exists():
             self.load_cookies(self.cookie_file)
-        if cookies:
-            self.set_cookies(cookies)
+        if cookies or passport_login or device_id or silver_website_session:
+            self.set_cookies(
+                cookies,
+                passport_login=passport_login,
+                device_id=device_id,
+                silver_website_session=silver_website_session,
+            )
 
     @classmethod
     def from_cookie_file(
@@ -95,6 +106,10 @@ class Client:
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Optional cleanup: save cookies if configured and close the session."""
         if self.auto_save_cookies and self.cookie_file is not None:
             self.save_cookies(self.cookie_file)
         self.session.close()
