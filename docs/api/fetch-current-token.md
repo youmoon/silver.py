@@ -21,6 +21,14 @@ print(token.server_id)
 print(token.expire_time)
 ```
 
+`print(token)` shows the full object:
+
+**Example output**
+
+```text
+TokenInfo(channel_token='...', hei_token='...', passport_id='123456789', server_id='1000000001', unionid='you@example.com', channel_uid='1000000002', channel_name='official', login_status='...', expire_time=1799999999)
+```
+
 The result is a [`TokenInfo`](../models-and-errors.md#tokeninfo) and is also kept on
 `client.token`. Calling the method again replaces the cached token with a fresh one.
 

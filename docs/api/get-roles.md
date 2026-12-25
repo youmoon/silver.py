@@ -18,6 +18,14 @@ for role in roles:
     print(role.role_name, role.role_uid, role.server_id, role.server_name)
 ```
 
+`print(roles)` shows the full list of `Role` objects:
+
+**Example output**
+
+```text
+[Role(role_uid='1000000001', server_id='1000000001', role_name='Detective', server_name='Example Server', app_id='silver', app_name='Silver Palace', channel_name='official', server_type='normal', binding_type='passport', role_status=1, bind_at=1700000000000, updated_at=1700000000000)]
+```
+
 It only needs the `passportLogin` cookie, and the result isn't cached — calling it
 again asks the service again. An account with no roles returns an empty list.
 

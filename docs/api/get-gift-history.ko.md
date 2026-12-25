@@ -20,6 +20,14 @@ for record in page.records:
     print(record.id, record.code, record.created_at)
 ```
 
+`print(page)`로 전체 객체를 출력하면 다음과 같습니다.
+
+**출력 예시**
+
+```text
+GiftHistoryPage(records=[GiftRecord(id=123, code='SAMPLECODE', role_id='1000000001', world_id='1000000001', created_at='2026-01-01 12:00:00')], total=1, page=1, limit=10)
+```
+
 결과는 `records`, `total`, `page`, `limit`을 가진
 [`GiftHistoryPage`](../models-and-errors.md#gifthistorypage)입니다. 인자 없이
 부르면 계정의 첫 번째 캐릭터와 첫 페이지를 사용합니다.

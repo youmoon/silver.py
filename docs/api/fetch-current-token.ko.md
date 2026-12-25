@@ -21,6 +21,14 @@ print(token.server_id)
 print(token.expire_time)
 ```
 
+`print(token)`으로 전체 객체를 출력하면 다음과 같습니다.
+
+**출력 예시**
+
+```text
+TokenInfo(channel_token='...', hei_token='...', passport_id='123456789', server_id='1000000001', unionid='you@example.com', channel_uid='1000000002', channel_name='official', login_status='...', expire_time=1799999999)
+```
+
 결과는 [`TokenInfo`](../models-and-errors.md#tokeninfo)이며 `client.token`에도
 저장됩니다. 다시 부르면 캐시된 토큰이 새 토큰으로 바뀝니다.
 

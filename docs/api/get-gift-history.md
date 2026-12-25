@@ -20,6 +20,14 @@ for record in page.records:
     print(record.id, record.code, record.created_at)
 ```
 
+`print(page)` shows the full `GiftHistoryPage`:
+
+**Example output**
+
+```text
+GiftHistoryPage(records=[GiftRecord(id=123, code='SAMPLECODE', role_id='1000000001', world_id='1000000001', created_at='2026-01-01 12:00:00')], total=1, page=1, limit=10)
+```
+
 The result is a [`GiftHistoryPage`](../models-and-errors.md#gifthistorypage) with
 `records`, `total`, `page` and `limit`. Without any arguments it uses the first role on
 the account and the first page.

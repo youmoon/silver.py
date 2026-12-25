@@ -17,6 +17,22 @@ result = client.redeem_code("YOUR-GIFT-CODE")
 print(result.ok, result.code, result.message)
 ```
 
+`print(result)`로 전체 `ExchangeResult`를 출력하면 다음과 같습니다. 성공했다면:
+
+**출력 예시 (성공)**
+
+```text
+ExchangeResult(ok=True, code=0, message='Success')
+```
+
+실패했다면:
+
+**출력 예시 (실패)**
+
+```text
+ExchangeResult(ok=False, code=1001, message='Invalid gift code')
+```
+
 코드 앞뒤의 공백은 알아서 떼어 냅니다. `fetch_current_token()`을 아직 부르지
 않았어도 토큰을 자동으로 가져옵니다.
 

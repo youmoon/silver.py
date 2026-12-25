@@ -17,6 +17,22 @@ result = client.redeem_code("YOUR-GIFT-CODE")
 print(result.ok, result.code, result.message)
 ```
 
+`print(result)` shows the full `ExchangeResult`. On success:
+
+**Example output (success)**
+
+```text
+ExchangeResult(ok=True, code=0, message='Success')
+```
+
+On failure:
+
+**Example output (failure)**
+
+```text
+ExchangeResult(ok=False, code=1001, message='Invalid gift code')
+```
+
 Leading and trailing spaces in the code are stripped for you. A token is fetched
 automatically if you haven't called `fetch_current_token()` yet.
 
