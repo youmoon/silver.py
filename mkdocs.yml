@@ -40,8 +40,8 @@ nav:
   - Guides:
       - Refreshing Tokens: api/fetch-current-token.md
       - Listing Characters: api/get-roles.md
-      - Redeeming a Gift Code: api/redeem-code.md
-      - Checking Gift History: api/get-gift-history.md
+      - Redeeming a Redeem Code: api/redeem-code.md
+      - Checking Redeem History: api/get-gift-history.md
   - Models & Errors: models-and-errors.md
 
 plugins:
@@ -69,8 +69,8 @@ plugins:
             Guides: 가이드
             Refreshing Tokens: 토큰 가져오기
             Listing Characters: 캐릭터 목록 보기
-            Redeeming a Gift Code: 리딤 코드 입력하기
-            Checking Gift History: 선물 내역 보기
+            Redeeming a Redeem Code: 리딤 코드 입력하기
+            Checking Redeem History: 리딤 내역 보기
             Models & Errors: 모델 및 오류
           admonition_translations:
             warning: 경고

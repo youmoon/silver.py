@@ -56,7 +56,7 @@ object itself with `role=` — this is the recommended way, since `redeem_code()
 
 ```python
 role = client.get_roles()[0]
-result = client.redeem_code("YOUR-GIFT-CODE", role=role)
+result = client.redeem_code("YOUR-REDEEM-CODE", role=role)
 ```
 
 Passing `role_id=role.role_uid, world_id=role.server_id` directly still works too.
@@ -105,5 +105,5 @@ when the paired `he_passport_device_id` was not passed as `device_id=` — see
 
 ## Next steps
 
-- [Redeeming a Gift Code](redeem-code.md) — use a role's `role_uid` and `server_id`.
+- [Redeeming a Redeem Code](redeem-code.md) — use a role's `role_uid` and `server_id`.
 - [Refreshing Tokens](fetch-current-token.md) — check the session the roles come from.

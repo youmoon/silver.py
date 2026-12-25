@@ -124,4 +124,4 @@ for the full list.
 ## Next steps
 
 - [Listing Characters](get-roles.md) — see which roles the account has.
-- [Redeeming a Gift Code](redeem-code.md) — use the token to redeem a code.
+- [Redeeming a Redeem Code](redeem-code.md) — use the token to redeem a code.

@@ -37,7 +37,7 @@ The options you'll actually reach for:
 - `cookie_file` — a JSON file the cookies are loaded from and saved back to.
 - `auto_save_cookies` — save refreshed cookies to `cookie_file` after every request
   (default `True`).
-- `lang` — default language for gift calls (default `"en"`).
+- `lang` — default language for redeem calls (default `"en"`).
 - `timeout` — request timeout in seconds (default `15.0`).
 - `session` — bring your own `requests.Session` / `httpx.AsyncClient`.
 - `app_id` — application ID sent with login calls (default `"silver"`).
@@ -142,9 +142,9 @@ See [Authentication](authentication.md) for the file format.
 | `fetch_current_token(...)` | `TokenInfo` | [Refreshing Tokens](api/fetch-current-token.md) |
 | `update_passport()` | `str` or `None` | [Refreshing the Login Cookie](authentication.md#refreshing-the-login-cookie) |
 | `get_roles(...)` | `list[Role]` | [Listing Characters](api/get-roles.md) |
-| `redeem_code(code, ...)` | `ExchangeResult` | [Redeeming a Gift Code](api/redeem-code.md) |
-| `get_gift_history(...)` | `GiftHistoryPage` | [Checking Gift History](api/get-gift-history.md) |
-| `iter_gift_history(...)` | `Iterator[GiftRecord]` | [Checking Gift History](api/get-gift-history.md) |
+| `redeem_code(code, ...)` | `ExchangeResult` | [Redeeming a Redeem Code](api/redeem-code.md) |
+| `get_gift_history(...)` | `GiftHistoryPage` | [Checking Redeem History](api/get-gift-history.md) |
+| `iter_gift_history(...)` | `Iterator[GiftRecord]` | [Checking Redeem History](api/get-gift-history.md) |
 
 On `AsyncPassport` every one of these is a coroutine — call it with `await`.
 `iter_gift_history()` is an iterator (use `async for` on `AsyncPassport`); it fetches
@@ -183,7 +183,7 @@ async def main() -> None:
             print("No roles on this account")
             return
         role = roles[0]
-        result = await client.redeem_code("YOUR_GIFT_CODE", role=role)
+        result = await client.redeem_code("YOUR_REDEEM_CODE", role=role)
         print(result.ok, result.code, result.message)
         history = await client.get_gift_history(role=role, page=1)
         print(history.total, history.page, history.limit, len(history.records))

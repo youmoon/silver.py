@@ -1,4 +1,4 @@
-# 선물 내역 보기
+# 리딤 내역 보기
 
 `get_gift_history()`는 지금까지 입력한 리딤 코드 내역을 페이지 단위로 보여 줍니다.
 각 항목은 코드와 사용 시각을 담은 [`GiftRecord`](../models-and-errors.md#giftrecord)
@@ -109,11 +109,11 @@ while True:
 
 ## 언어를 바꾸려면
 
-`lang=`으로 선물 서비스에 보내는 언어를 정합니다. 기본값은 `client.lang`
-(`"en"`)입니다.
+`lang=`으로 리딤 서비스에 보내는 언어를 정합니다. 기본값은 `client.lang`
+(`"en"`)입니다. 예를 들어 `lang="ko"`로 한국어를 지정합니다.
 
 ```python
-page = client.get_gift_history(lang="en")
+page = client.get_gift_history(lang="ko")
 ```
 
 ## 비동기로 쓰려면
@@ -152,7 +152,7 @@ try:
 except RoleQueryError as exc:
     print("이 계정에 캐릭터가 없습니다:", exc.message)
 except ExchangeError as exc:
-    print("선물 내역 조회 실패:", exc.code, exc.message)
+    print("리딤 내역 조회 실패:", exc.code, exc.message)
 except AuthError as exc:
     print("토큰 요청 실패:", exc.code, exc.message)   # 1028 = PASSPORT_DEVICE_NOT_TRUSTED_ERROR
 ```

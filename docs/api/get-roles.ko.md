@@ -59,7 +59,7 @@ roles = client.get_roles(role_query_scope="ALL", some_filter="value")
 
 ```python
 role = client.get_roles()[0]
-result = client.redeem_code("YOUR-GIFT-CODE", role=role)
+result = client.redeem_code("YOUR-REDEEM-CODE", role=role)
 ```
 
 `role_id=role.role_uid, world_id=role.server_id`를 직접 넘기는 방식도 그대로 됩니다.

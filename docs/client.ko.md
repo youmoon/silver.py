@@ -38,7 +38,7 @@ Passport(
 - `cookie_file` — 쿠키를 읽어 들이고 다시 저장할 JSON 파일.
 - `auto_save_cookies` — 요청마다 갱신된 쿠키를 `cookie_file`에 저장할지 (기본
   `True`).
-- `lang` — 선물 관련 호출의 기본 언어 (기본 `"en"`).
+- `lang` — 리딤 관련 호출의 기본 언어 (기본 `"en"`).
 - `timeout` — 요청 타임아웃(초) (기본 `15.0`).
 - `session` — 직접 만든 `requests.Session` / `httpx.AsyncClient`를 넘길 수 있습니다.
 - `app_id` — 로그인 호출에 함께 보내는 애플리케이션 ID (기본 `"silver"`).
@@ -143,8 +143,8 @@ asyncio.run(main())
 | `update_passport()` | `str` 또는 `None` | [로그인 쿠키 갱신](authentication.md#refreshing-the-login-cookie) |
 | `get_roles(...)` | `list[Role]` | [캐릭터 목록 보기](api/get-roles.md) |
 | `redeem_code(code, ...)` | `ExchangeResult` | [리딤 코드 입력하기](api/redeem-code.md) |
-| `get_gift_history(...)` | `GiftHistoryPage` | [선물 내역 보기](api/get-gift-history.md) |
-| `iter_gift_history(...)` | `Iterator[GiftRecord]` | [선물 내역 보기](api/get-gift-history.md) |
+| `get_gift_history(...)` | `GiftHistoryPage` | [리딤 내역 보기](api/get-gift-history.md) |
+| `iter_gift_history(...)` | `Iterator[GiftRecord]` | [리딤 내역 보기](api/get-gift-history.md) |
 
 `AsyncPassport`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
 `iter_gift_history()`는 이터레이터입니다(`AsyncPassport`에서는 `async for`).
@@ -184,7 +184,7 @@ async def main() -> None:
             print("이 계정에 캐릭터가 없습니다")
             return
         role = roles[0]
-        result = await client.redeem_code("YOUR_GIFT_CODE", role=role)
+        result = await client.redeem_code("YOUR_REDEEM_CODE", role=role)
         print(result.ok, result.code, result.message)
         history = await client.get_gift_history(role=role, page=1)
         print(history.total, history.page, history.limit, len(history.records))

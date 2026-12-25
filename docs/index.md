@@ -14,8 +14,8 @@ Unofficial Python API wrapper for **Silver Palace** (Elementa Games) web endpoin
 - **Cookie-based sign-in** — reuse the cookies of an already signed-in Elementa web
   session. Cookies the server refreshes stay up to date in the session and, when a
   `cookie_file` is configured, are written back to disk automatically.
-- **Game roles and gift codes** — list the roles linked to your account, redeem a
-  gift code and page through gift history.
+- **Game roles and redeem codes** — list the roles linked to your account, enter a
+  redeem code and page through redeem history.
 - **Pydantic models and a small exception hierarchy** — every response is a Pydantic v2
   `BaseModel` (`model_dump()`, `model_dump_json()`), and all errors sit under
   `SilverPalaceError`.
@@ -55,7 +55,7 @@ client = Passport(
 )
 
 print(client.get_roles())
-print(client.redeem_code("YOUR_GIFT_CODE"))
+print(client.redeem_code("YOUR_REDEEM_CODE"))
 ```
 
 Both cookies are required and must come from the same browser session: the
@@ -115,7 +115,7 @@ from silverpalace import Passport  # package import name
       session token.
     - [Listing Characters](api/get-roles.md) — see the game roles linked to your
       account.
-    - [Redeeming a Gift Code](api/redeem-code.md) — enter a gift code.
-    - [Checking Gift History](api/get-gift-history.md) — page through redeemed gifts.
+    - [Redeeming a Redeem Code](api/redeem-code.md) — enter a redeem code.
+    - [Checking Redeem History](api/get-gift-history.md) — page through redeem history.
 - [Models & Errors](models-and-errors.md) — every model field and the exception
   hierarchy.

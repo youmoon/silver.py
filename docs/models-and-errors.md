@@ -79,7 +79,7 @@ Game character/role information returned by [`get_roles`](api/get-roles.md).
 
 ### GiftRecord {: #giftrecord }
 
-A single redeemed gift from [`get_gift_history`](api/get-gift-history.md).
+A single redeem record from [`get_gift_history`](api/get-gift-history.md).
 
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ Paginated result returned by [`get_gift_history`](api/get-gift-history.md).
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `records` | `list[GiftRecord]` | *(required)* | One `GiftRecord` per entry in the list |
-| `total` | `int` | *(required)* | Total number of gifts; falls back to `len(records)` |
+| `total` | `int` | *(required)* | Total number of redeem records; falls back to `len(records)` |
 | `page` | `int` | *(required)* | Current page; falls back to the `page` you asked for |
 | `limit` | `int` | `10` | Items per page; falls back to `10` |
 
@@ -175,7 +175,7 @@ in that case.
 
 ### ExchangeError {: #exchangeerror }
 
-`APIError` subclass raised when a gift call reports a non-zero code:
+`APIError` subclass raised when a redeem call reports a non-zero code:
 
 - `get_gift_history()` raises it on any non-zero code;
 - `redeem_code()` raises it only when `raise_for_code=True`.
@@ -213,7 +213,7 @@ try:
     if not roles:
         raise RoleQueryError(None, "No roles found for this account")
     result = client.redeem_code(
-        "YOUR-GIFT-CODE", role=roles[0], raise_for_code=True,
+        "YOUR-REDEEM-CODE", role=roles[0], raise_for_code=True,
     )
     print(result.ok, result.code, result.message)
 except (AuthError, RoleQueryError, ExchangeError) as exc:

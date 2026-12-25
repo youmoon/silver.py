@@ -14,7 +14,7 @@
 - **쿠키로 로그인** — 이미 로그인한 Elementa 웹 세션의 쿠키를 그대로 사용합니다. 서버가
   갱신한 쿠키는 세션에 계속 반영되고, `cookie_file`을 지정하면 자동으로 파일에도
   저장됩니다.
-- **캐릭터와 리딤 코드** — 계정에 연결된 캐릭터를 확인하고, 리딤 코드를 입력하고, 선물
+- **캐릭터와 리딤 코드** — 계정에 연결된 캐릭터를 확인하고, 리딤 코드를 입력하고, 리딤
   내역을 페이지별로 조회할 수 있습니다.
 - **Pydantic 모델과 간단한 예외 계층** — 모든 응답이 Pydantic v2 `BaseModel`
   (`model_dump()`, `model_dump_json()`)이고, 모든 예외가 `SilverPalaceError` 아래에
@@ -54,7 +54,7 @@ client = Passport(
 )
 
 print(client.get_roles())
-print(client.redeem_code("YOUR_GIFT_CODE"))
+print(client.redeem_code("YOUR_REDEEM_CODE"))
 ```
 
 두 쿠키는 모두 필수이며 같은 브라우저 세션에서 가져와야 합니다. `passportLogin`
@@ -114,6 +114,6 @@ from silverpalace import Passport  # 패키지 임포트 이름
       옵니다.
     - [캐릭터 목록 보기](api/get-roles.md) — 계정에 연결된 게임 캐릭터를 확인합니다.
     - [리딤 코드 입력하기](api/redeem-code.md) — 리딤 코드를 입력합니다.
-    - [선물 내역 보기](api/get-gift-history.md) — 받은 선물 내역을 페이지별로
-      조회합니다.
+    - [리딤 내역 보기](api/get-gift-history.md) — 지금까지 입력한 리딤 내역을
+      페이지별로 조회합니다.
 - [모델 및 오류](models-and-errors.md) — 모든 모델 필드와 예외 계층을 정리했습니다.

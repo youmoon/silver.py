@@ -1,6 +1,6 @@
-# Redeeming a Gift Code
+# Redeeming a Redeem Code
 
-`redeem_code()` enters a gift code for one of your game roles. If you don't name a
+`redeem_code()` enters a redeem code for one of your game roles. If you don't name a
 role, the first one on the account is used.
 
 ## The basics
@@ -13,7 +13,7 @@ client = Passport(
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
 
-result = client.redeem_code("YOUR-GIFT-CODE")
+result = client.redeem_code("YOUR-REDEEM-CODE")
 print(result.ok, result.code, result.message)
 ```
 
@@ -30,7 +30,7 @@ On failure:
 **Example output (failure)**
 
 ```text
-ExchangeResult(ok=False, code=1001, message='Invalid gift code')
+ExchangeResult(ok=False, code=1001, message='Invalid redeem code')
 ```
 
 Leading and trailing spaces in the code are stripped for you. A token is fetched
@@ -44,7 +44,7 @@ does **not** raise — check `result.ok`. `ExchangeResult` is a Pydantic model, 
 `result.model_dump()` and `result.model_dump_json()` are available as well.
 
 ```python
-result = client.redeem_code("  YOUR-GIFT-CODE  ")
+result = client.redeem_code("  YOUR-REDEEM-CODE  ")
 if result.ok:
     print("Redeemed:", result.message)
 else:
@@ -64,7 +64,7 @@ client = Passport(
 )
 
 try:
-    result = client.redeem_code("YOUR-GIFT-CODE", raise_for_code=True)
+    result = client.redeem_code("YOUR-REDEEM-CODE", raise_for_code=True)
     print("Redeemed:", result.code)
 except ExchangeError as exc:
     print("Failed:", exc.code, exc.message, exc.raw)
@@ -77,7 +77,7 @@ one — this is the recommended way, since it carries both `role_uid` and `serve
 
 ```python
 roles = client.get_roles()
-result = client.redeem_code("YOUR-GIFT-CODE", role=roles[0])
+result = client.redeem_code("YOUR-REDEEM-CODE", role=roles[0])
 ```
 
 If you prefer, you can pass `role_id` and `world_id` directly instead:
@@ -86,11 +86,11 @@ If you prefer, you can pass `role_id` and `world_id` directly instead:
 roles = client.get_roles()
 role = roles[0]
 result = client.redeem_code(
-    "YOUR-GIFT-CODE", role_id=role.role_uid, world_id=role.server_id,
+    "YOUR-REDEEM-CODE", role_id=role.role_uid, world_id=role.server_id,
 )
 ```
 
-You can also write the IDs directly: `client.redeem_code("YOUR-GIFT-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
+You can also write the IDs directly: `client.redeem_code("YOUR-REDEEM-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
 
 An explicit `role_id` or `world_id` takes precedence over the matching value from
 `role=`. If a value is missing from all of these, the first role from `get_roles()` is
@@ -113,12 +113,12 @@ for code in codes:
 
 ## Changing the language
 
-`lang=` picks the language used for the gift service; it defaults to `client.lang`
+`lang=` picks the language used for the redeem service; it defaults to `client.lang`
 (`"en"`). Tracking parameters `utm_source`, `utm_medium` and `utm_campaign` are also
-accepted and default to empty strings:
+accepted and default to empty strings. For example, `lang="ko"` requests Korean:
 
 ```python
-result = client.redeem_code("YOUR-GIFT-CODE", lang="en")
+result = client.redeem_code("YOUR-REDEEM-CODE", lang="ko")
 ```
 
 ## Using the async client
@@ -131,7 +131,7 @@ from silverpalace import AsyncPassport
 
 async def main() -> None:
     async with AsyncPassport.from_cookie_file("cookies.json") as client:
-        result = await client.redeem_code("YOUR-GIFT-CODE")
+        result = await client.redeem_code("YOUR-REDEEM-CODE")
         print(result.ok, result.code, result.message)
 
 
@@ -149,7 +149,7 @@ client = Passport(
 )
 
 try:
-    result = client.redeem_code("YOUR-GIFT-CODE", raise_for_code=True)
+    result = client.redeem_code("YOUR-REDEEM-CODE", raise_for_code=True)
 except RoleQueryError as exc:
     print("No characters on this account:", exc.message)
 except ExchangeError as exc:
@@ -169,5 +169,5 @@ full list.
 
 ## Next steps
 
-- [Checking Gift History](get-gift-history.md) — see what has been redeemed.
+- [Checking Redeem History](get-gift-history.md) — see what has been redeemed.
 - [Listing Characters](get-roles.md) — look up `role_uid` and `server_id` values.

@@ -13,7 +13,7 @@ client = Passport(
     device_id="YOUR_HE_PASSPORT_DEVICE_ID",
 )
 
-result = client.redeem_code("YOUR-GIFT-CODE")
+result = client.redeem_code("YOUR-REDEEM-CODE")
 print(result.ok, result.code, result.message)
 ```
 
@@ -30,7 +30,7 @@ ExchangeResult(ok=True, code=0, message='Success')
 **출력 예시 (실패)**
 
 ```text
-ExchangeResult(ok=False, code=1001, message='Invalid gift code')
+ExchangeResult(ok=False, code=1001, message='Invalid redeem code')
 ```
 
 코드 앞뒤의 공백은 알아서 떼어 냅니다. `fetch_current_token()`을 아직 부르지
@@ -44,7 +44,7 @@ ExchangeResult(ok=False, code=1001, message='Invalid gift code')
 Pydantic 모델이라 `result.model_dump()`, `result.model_dump_json()`도 쓸 수 있습니다.
 
 ```python
-result = client.redeem_code("  YOUR-GIFT-CODE  ")
+result = client.redeem_code("  YOUR-REDEEM-CODE  ")
 if result.ok:
     print("입력 완료:", result.message)
 else:
@@ -64,7 +64,7 @@ client = Passport(
 )
 
 try:
-    result = client.redeem_code("YOUR-GIFT-CODE", raise_for_code=True)
+    result = client.redeem_code("YOUR-REDEEM-CODE", raise_for_code=True)
     print("입력 완료:", result.code)
 except ExchangeError as exc:
     print("실패:", exc.code, exc.message, exc.raw)
@@ -77,7 +77,7 @@ except ExchangeError as exc:
 
 ```python
 roles = client.get_roles()
-result = client.redeem_code("YOUR-GIFT-CODE", role=roles[0])
+result = client.redeem_code("YOUR-REDEEM-CODE", role=roles[0])
 ```
 
 원한다면 `role_id`와 `world_id`를 직접 넘겨도 됩니다:
@@ -86,11 +86,11 @@ result = client.redeem_code("YOUR-GIFT-CODE", role=roles[0])
 roles = client.get_roles()
 role = roles[0]
 result = client.redeem_code(
-    "YOUR-GIFT-CODE", role_id=role.role_uid, world_id=role.server_id,
+    "YOUR-REDEEM-CODE", role_id=role.role_uid, world_id=role.server_id,
 )
 ```
 
-ID를 직접 적어도 됩니다: `client.redeem_code("YOUR-GIFT-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
+ID를 직접 적어도 됩니다: `client.redeem_code("YOUR-REDEEM-CODE", role_id="ROLE_UID", world_id="SERVER_ID")`.
 
 명시적인 `role_id`나 `world_id`가 있으면 `role=`의 해당 값보다 우선합니다. 어느
 쪽에도 값이 없으면 `get_roles()`의 첫 번째 캐릭터가 쓰입니다 — `role=`을 넘기면
@@ -113,12 +113,12 @@ for code in codes:
 
 ## 언어를 바꾸려면
 
-`lang=`으로 선물 서비스에 보내는 언어를 정할 수 있습니다. 기본값은 `client.lang`
+`lang=`으로 리딤 서비스에 보내는 언어를 정할 수 있습니다. 기본값은 `client.lang`
 (`"en"`)입니다. `utm_source`, `utm_medium`, `utm_campaign`도 받으며 기본값은 빈
-문자열입니다.
+문자열입니다. 예를 들어 `lang="ko"`로 한국어를 지정합니다.
 
 ```python
-result = client.redeem_code("YOUR-GIFT-CODE", lang="en")
+result = client.redeem_code("YOUR-REDEEM-CODE", lang="ko")
 ```
 
 ## 비동기로 쓰려면
@@ -131,7 +131,7 @@ from silverpalace import AsyncPassport
 
 async def main() -> None:
     async with AsyncPassport.from_cookie_file("cookies.json") as client:
-        result = await client.redeem_code("YOUR-GIFT-CODE")
+        result = await client.redeem_code("YOUR-REDEEM-CODE")
         print(result.ok, result.code, result.message)
 
 
@@ -149,7 +149,7 @@ client = Passport(
 )
 
 try:
-    result = client.redeem_code("YOUR-GIFT-CODE", raise_for_code=True)
+    result = client.redeem_code("YOUR-REDEEM-CODE", raise_for_code=True)
 except RoleQueryError as exc:
     print("이 계정에 캐릭터가 없습니다:", exc.message)
 except ExchangeError as exc:
@@ -169,5 +169,5 @@ except AuthError as exc:
 
 ## 다음 문서
 
-- [선물 내역 보기](get-gift-history.md) — 지금까지 입력한 내역을 확인합니다.
+- [리딤 내역 보기](get-gift-history.md) — 지금까지 입력한 내역을 확인합니다.
 - [캐릭터 목록 보기](get-roles.md) — `role_uid`와 `server_id` 값을 찾습니다.

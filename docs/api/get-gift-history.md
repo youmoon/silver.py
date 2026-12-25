@@ -1,6 +1,6 @@
-# Checking Gift History
+# Checking Redeem History
 
-`get_gift_history()` shows the gift codes that have been redeemed, one page at a time.
+`get_gift_history()` shows the redeem codes that have been used, one page at a time.
 Each entry is a [`GiftRecord`](../models-and-errors.md#giftrecord) with the code and
 when it was used.
 
@@ -109,11 +109,11 @@ while True:
 
 ## Changing the language
 
-`lang=` sets the language used for the gift service. It defaults to `client.lang`
-(`"en"`):
+`lang=` sets the language used for the redeem service. It defaults to `client.lang`
+(`"en"`). For example, `lang="ko"` requests Korean:
 
 ```python
-page = client.get_gift_history(lang="en")
+page = client.get_gift_history(lang="ko")
 ```
 
 ## Using the async client
@@ -153,7 +153,7 @@ try:
 except RoleQueryError as exc:
     print("No characters on this account:", exc.message)
 except ExchangeError as exc:
-    print("Gift history failed:", exc.code, exc.message)
+    print("Redeem history failed:", exc.code, exc.message)
 except AuthError as exc:
     print("Token request failed:", exc.code, exc.message)   # 1028 = PASSPORT_DEVICE_NOT_TRUSTED_ERROR
 ```
@@ -165,5 +165,5 @@ paired browser `he_passport_device_id` was not passed as `device_id=`.
 
 ## Next steps
 
-- [Redeeming a Gift Code](redeem-code.md) — redeem a new code.
+- [Redeeming a Redeem Code](redeem-code.md) — enter a new redeem code.
 - [Listing Characters](get-roles.md) — look up `role_uid` and `server_id` values.

@@ -79,7 +79,7 @@ Role.model_validate({"roleUid": "1000000001", "serverId": "1000000001"})
 
 ### GiftRecord {: #giftrecord }
 
-[`get_gift_history`](api/get-gift-history.md)가 돌려주는 입력 완료된 선물 하나입니다.
+[`get_gift_history`](api/get-gift-history.md)가 돌려주는 입력 완료된 리딤 기록 하나입니다.
 
 | 필드 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
@@ -174,7 +174,7 @@ class APIError(SilverPalaceError):
 
 ### ExchangeError {: #exchangeerror }
 
-선물 관련 호출이 0이 아닌 코드를 받았을 때 내는 `APIError`의 하위 클래스입니다.
+리딤 관련 호출이 0이 아닌 코드를 받았을 때 내는 `APIError`의 하위 클래스입니다.
 
 - `get_gift_history()`는 0이 아닌 코드면 항상 냅니다.
 - `redeem_code()`는 `raise_for_code=True`일 때만 냅니다.
@@ -213,7 +213,7 @@ try:
     if not roles:
         raise RoleQueryError(None, "No roles found for this account")
     result = client.redeem_code(
-        "YOUR-GIFT-CODE", role=roles[0], raise_for_code=True,
+        "YOUR-REDEEM-CODE", role=roles[0], raise_for_code=True,
     )
     print(result.ok, result.code, result.message)
 except (AuthError, RoleQueryError, ExchangeError) as exc:
