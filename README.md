@@ -4,8 +4,10 @@
 
 ## 설치
 
+[`uv`](https://docs.astral.sh/uv/) 기준으로 설정돼 있습니다 (`.python-version`: Python 3.12).
+
 ```bash
-pip install -e .
+uv sync
 ```
 
 ## 동작 구조
@@ -39,6 +41,12 @@ with Client.from_cookie_file("cookies.json") as client:
 
     history = client.get_gift_history(page=1)
     print(history)
+```
+
+예시를 `example.py`로 저장해 실행할 때는 아래처럼 `uv run`을 사용합니다.
+
+```bash
+uv run python example.py
 ```
 
 > `cookies.json`에는 장기 로그인 세션이 들어가므로 절대 외부에 공유하거나 Git에 커밋하지 마세요.
