@@ -16,13 +16,16 @@ Unofficial Python API wrapper for **Silver Palace** (Elementa Games) web endpoin
   `cookie_file` is configured, are written back to disk automatically.
 - **Game roles and gift codes** — list the roles linked to your account, redeem a
   gift code and page through gift history.
-- **Typed models and a small exception hierarchy** rooted at `SilverPalaceError`.
+- **Pydantic models and a small exception hierarchy** — every response is a Pydantic v2
+  `BaseModel` (`model_dump()`, `model_dump_json()`), and all errors sit under
+  `SilverPalaceError`.
 
 ## Requirements
 
 - Python 3.10 or newer (`requires-python = ">=3.10"`). The repository pins 3.12 in
   `.python-version`.
-- Runtime dependencies: `requests>=2.31.0`, `httpx>=0.27.0`, `cryptography>=42.0.0`.
+- Runtime dependencies: `requests>=2.31.0`, `httpx>=0.27.0`, `cryptography>=42.0.0`,
+  `pydantic>=2.7.0`.
 
 ## Installation
 
@@ -54,6 +57,11 @@ client = SilverClient(
 print(client.get_roles())
 print(client.redeem_code("YOUR_GIFT_CODE"))
 ```
+
+Both cookies are required and must come from the same browser session: the
+`passportLogin` cookie and its paired `he_passport_device_id` (`device_id=`). Without
+the paired device ID the token request fails with
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`.
 
 With a cookie file, so refreshed cookies are persisted between runs:
 
@@ -87,7 +95,7 @@ asyncio.run(main())
 | Import | Contents |
 | --- | --- |
 | `from silverpalace import SilverClient, SilverAsyncClient` | Synchronous and asynchronous clients |
-| `from silverpalace import TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | Response models |
+| `from silverpalace import APIEnvelope, TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | Response models (Pydantic v2) |
 | `from silverpalace import SilverPalaceError, APIError, AuthError, RoleQueryError, ExchangeError, CryptoError` | Exceptions |
 
 The package is `silverpalace` while the project is named `silver.py`:

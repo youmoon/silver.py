@@ -30,8 +30,10 @@ SilverClient(
 
 The options you'll actually reach for:
 
-- `passport_login`, `device_id`, `silver_website_session`, `cookies` — the cookies to
-  use. See [Authentication](authentication.md) for how to get them.
+- `passport_login`, `device_id` — the required cookie pair: the browser's
+  `passportLogin` and `he_passport_device_id`. `silver_website_session` and `cookies`
+  supply the optional or remaining cookies. See [Authentication](authentication.md) for
+  how to get them.
 - `cookie_file` — a JSON file the cookies are loaded from and saved back to.
 - `auto_save_cookies` — save refreshed cookies to `cookie_file` after every request
   (default `True`).
@@ -110,6 +112,8 @@ Both clients share these methods:
 
 - `set_cookies(cookies=None, *, passport_login=None, device_id=None, silver_website_session=None)`
   — add or update cookies on the session. Setting `device_id` also sets `client.udid`.
+  `passportLogin` and `he_passport_device_id` are stored on `login.elementagames.com`,
+  replacing any older copy of the same cookie.
 - `save_cookies(path=None) -> Path` — write the cookie jar to a JSON file. Uses `path`,
   or `cookie_file` when omitted. Raises `ValueError` if neither is set.
 - `load_cookies(path=None)` — read a cookie file (or flat `{name: value}` JSON) and
@@ -121,7 +125,10 @@ See [Authentication](authentication.md) for the file format.
 
 - `client.token` — the last [`TokenInfo`](models-and-errors.md#tokeninfo) from
   `fetch_current_token()`, or `None`.
-- `client.udid` — the device ID in use, if known.
+- `client.udid` — the device ID sent with login calls (from `device_id=` or a
+  `he_passport_device_id` cookie). Pass the browser's `he_passport_device_id`; if none
+  is supplied a random UUID is used and the service answers `AuthError(1028,
+  "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`.
 - `client.passport_login` — the current `passportLogin` cookie value, kept in
   sync when cookies are set or refreshed with `update_passport()`.
 - `client.lang`, `client.app_id`, `client.timeout`, `client.cookie_file`,
@@ -140,12 +147,16 @@ See [Authentication](authentication.md) for the file format.
 
 On `SilverAsyncClient` every one of these is a coroutine — call it with `await`.
 
+Every response model is a Pydantic v2 model: `model_dump()`, `model_dump_json()` and
+`model_validate()` work as usual — see [Models & Errors](models-and-errors.md).
+
 ## Errors
 
 HTTP failures are not wrapped: both clients call `raise_for_status()` on every
 response, so a non-2xx reply raises `requests.HTTPError` (sync) or
 `httpx.HTTPStatusError` (async). Errors reported by the service itself are documented
-under [Models & Errors](models-and-errors.md#exceptions).
+under [Models & Errors](models-and-errors.md#exceptions). A login call with a missing
+or mismatched device ID raises `AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`.
 
 ## A complete async example
 

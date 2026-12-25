@@ -26,8 +26,15 @@ for role in roles:
 [Role(role_uid='1000000001', server_id='1000000001', role_name='Detective', server_name='Example Server', app_id='silver', app_name='Silver Palace', channel_name='official', server_type='normal', binding_type='passport', role_status=1, bind_at=1700000000000, updated_at=1700000000000)]
 ```
 
-It only needs the `passportLogin` cookie, and the result isn't cached — calling it
-again asks the service again. An account with no roles returns an empty list.
+It authenticates with the `passportLogin` cookie (pass the paired `device_id=` on the
+client too — see [Authentication](../authentication.md)), and the result isn't cached —
+calling it again asks the service again. `Role` is a Pydantic model, so
+`role.model_dump()` and `role.model_dump_json()` work as on the other models.
+
+An account that has been created but has not launched the game yet has no character:
+the service answers with an empty payload, and `get_roles()` returns an empty list
+`[]`. In that state `redeem_code()` and `get_gift_history()` raise
+`RoleQueryError(None, "No roles found for this account. Launch the game and create a character first.")`.
 
 ## Filtering the query
 
@@ -88,8 +95,12 @@ client = SilverClient(
 try:
     roles = client.get_roles()
 except RoleQueryError as exc:
-    print("Role query failed:", exc.code, exc.message)
+    print("Role query failed:", exc.code, exc.message)   # e.g. 1028 PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)
 ```
+
+An `AuthError` with `code: 1028` (`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`) appears
+when the paired `he_passport_device_id` was not passed as `device_id=` — see
+[Authentication](../authentication.md#device-id-udid).
 
 ## Next steps
 

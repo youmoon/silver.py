@@ -27,8 +27,16 @@ for role in roles:
 [Role(role_uid='1000000001', server_id='1000000001', role_name='Detective', server_name='Example Server', app_id='silver', app_name='Silver Palace', channel_name='official', server_type='normal', binding_type='passport', role_status=1, bind_at=1700000000000, updated_at=1700000000000)]
 ```
 
-`passportLogin` 쿠키만 있으면 되고, 결과는 캐시하지 않습니다 — 다시 부르면 서비스에
-다시 요청합니다. 캐릭터가 없는 계정은 빈 목록을 돌려줍니다.
+`passportLogin` 쿠키로 인증하고(클라이언트에는 짝이 되는 `device_id=`도 함께 넘기세요 —
+[인증](../authentication.md) 참고), 결과는 캐시하지 않습니다 — 다시 부르면 서비스에
+다시 요청합니다. `Role`은 Pydantic 모델이라 다른 모델처럼 `role.model_dump()`,
+`role.model_dump_json()`을 쓸 수 있습니다.
+
+계정을 만들었지만 아직 게임을 실행하지 않은 경우 캐릭터가 없습니다. 서비스가 빈
+응답을 돌려주면 `get_roles()`는 빈 리스트 `[]`를 반환합니다. 이 상태에서
+`redeem_code()`와 `get_gift_history()`는
+`RoleQueryError(None, "No roles found for this account. Launch the game and create a character first.")`를
+냅니다.
 
 ## 필터링하려면
 
@@ -90,8 +98,12 @@ client = SilverClient(
 try:
     roles = client.get_roles()
 except RoleQueryError as exc:
-    print("캐릭터 조회 실패:", exc.code, exc.message)
+    print("캐릭터 조회 실패:", exc.code, exc.message)   # 예: 1028 PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)
 ```
+
+짝이 되는 `he_passport_device_id`를 `device_id=`로 넘기지 않으면
+`AuthError`가 `code: 1028`(`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`)으로 납니다 —
+[인증](../authentication.md#device-id-udid)을 참고하세요.
 
 ## 다음 문서
 

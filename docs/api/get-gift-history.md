@@ -30,7 +30,8 @@ GiftHistoryPage(records=[GiftRecord(id=123, code='SAMPLECODE', role_id='10000000
 
 The result is a [`GiftHistoryPage`](../models-and-errors.md#gifthistorypage) with
 `records`, `total`, `page` and `limit`. Without any arguments it uses the first role on
-the account and the first page.
+the account and the first page. Both models are Pydantic models, so
+`page.model_dump()` and `page.model_dump_json()` work (records included).
 
 ## Viewing another character or server
 
@@ -105,7 +106,7 @@ Unlike `redeem_code()`, this call always raises
 non-zero code:
 
 ```python
-from silverpalace import ExchangeError, RoleQueryError, SilverClient
+from silverpalace import AuthError, ExchangeError, RoleQueryError, SilverClient
 
 client = SilverClient(
     passport_login="YOUR_PASSPORT_LOGIN",
@@ -118,7 +119,14 @@ except RoleQueryError as exc:
     print("No characters on this account:", exc.message)
 except ExchangeError as exc:
     print("Gift history failed:", exc.code, exc.message)
+except AuthError as exc:
+    print("Token request failed:", exc.code, exc.message)   # 1028 = PASSPORT_DEVICE_NOT_TRUSTED_ERROR
 ```
+
+When the service reports no character yet, `exc.code` is `None` and `exc.message` is
+`"No roles found for this account. Launch the game and create a character first."`. An
+`AuthError` with `code: 1028` (`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`) means the
+paired browser `he_passport_device_id` was not passed as `device_id=`.
 
 ## Next steps
 

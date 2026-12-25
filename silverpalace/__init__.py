@@ -17,6 +17,7 @@ from .errors import (
     SilverPalaceError,
 )
 from .models import (
+    APIEnvelope,
     ExchangeResult,
     GiftHistoryPage,
     GiftRecord,
@@ -31,6 +32,7 @@ __all__ = [
     "DEFAULT_SERVER_PUBLIC_KEY_B64",
     "encrypt_payload",
     "decrypt_response",
+    "APIEnvelope",
     "TokenInfo",
     "Role",
     "GiftRecord",

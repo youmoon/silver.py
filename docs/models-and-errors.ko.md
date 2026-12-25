@@ -1,18 +1,44 @@
 # 모델 및 오류
 
-응답은 가벼운 데이터클래스 객체로 돌아옵니다. 모든 모델에는 래퍼가 노출하지 않는
-값까지 확인할 수 있도록 서버 응답 원본 딕셔너리가 `raw` 필드(`repr=False`)에 그대로
-들어 있습니다.
+응답은 [Pydantic v2](https://docs.pydantic.dev/) `BaseModel` 객체로 돌아옵니다. 필드는
+snake_case로 쓰고, 각 필드는 Pydantic alias로 서비스의 camelCase 키와 연결됩니다
+(`channel_token` ↔ `channelToken`). 두 표기를 모두 받아들이고
+(`populate_by_name=True`), 서비스가 보낸 알 수 없는 키도 그대로 보관하며
+(`extra="allow"`), 모든 모델에는 래퍼가 노출하지 않는 원본 딕셔너리가 `raw`
+필드에 있습니다. `raw`는 `repr()`과 `model_dump()`에서 제외됩니다.
+
+평범한 Pydantic 모델이므로 `model_dump()`, `model_dump_json()`, `model_validate()`를
+그대로 쓸 수 있습니다.
+
+```python
+role = client.get_roles()[0]
+role.model_dump()["role_name"]          # 'Detective'
+role.model_dump_json()                  # raw를 제외한 JSON 문자열
+Role.model_validate({"roleUid": "1000000001", "serverId": "1000000001"})
+```
 
 ## 공개 임포트
 
 `from silverpalace import ...`로 가져올 수 있는 것:
 
 - 클라이언트: `SilverClient`, `SilverAsyncClient`
-- 모델: `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult`
+- 모델: `APIEnvelope`, `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult`
 - 오류: `SilverPalaceError`, `CryptoError`, `APIError`, `AuthError`, `RoleQueryError`, `ExchangeError`
 
 ## 모델
+
+### APIEnvelope {: #apienvelope }
+
+암호화된 로그인 API 응답을 감싸는 평문 JSON 엔벨로프입니다.
+
+| 필드 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `code` | `int` | *(필수)* | 성공이면 `0`, 신뢰되지 않은 기기면 `1028` 등 |
+| `message` | `str` | `""` | 서비스 메시지 (예: `PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`) |
+| `data` | `Any` | `None` | 성공이면 silver.py가 복호화하는 Base64 AES-GCM 암호문, 실패하면 `null` |
+
+`code`가 0이 아니면(`1028` 등) 복호화를 시도하지 않고 그대로 돌려보내 맞는 예외
+(`AuthError` / `RoleQueryError`)가 납니다.
 
 ### TokenInfo {: #tokeninfo }
 
@@ -29,7 +55,7 @@
 | `channel_name` | `str` | `"official"` | `channelName`, 비었거나 없으면 `"official"` |
 | `login_status` | `str \| None` | `None` | `loginStatus` |
 | `expire_time` | `int \| None` | `None` | `expireTime` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | 응답 원본 딕셔너리 |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, `model_dump()`에서 제외) | 응답 원본 딕셔너리 |
 
 ### Role {: #role }
 
@@ -49,7 +75,7 @@
 | `role_status` | `int \| None` | `None` | `roleStatus` |
 | `bind_at` | `int \| None` | `None` | `bindAt` |
 | `updated_at` | `int \| None` | `None` | `updatedAt` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | 캐릭터 원본 딕셔너리 |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, `model_dump()`에서 제외) | 캐릭터 원본 딕셔너리 |
 
 ### GiftRecord {: #giftrecord }
 
@@ -62,7 +88,7 @@
 | `role_id` | `str` | *(필수)* | `roleId` |
 | `world_id` | `str` | *(필수)* | `worldId` |
 | `created_at` | `str` | *(필수)* | `createdAt` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | 항목 원본 딕셔너리 |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, `model_dump()`에서 제외) | 항목 원본 딕셔너리 |
 
 ### GiftHistoryPage {: #gifthistorypage }
 
@@ -84,7 +110,7 @@
 | `ok` | `bool` | *(필수)* | 응답 `code`가 `0`이면 `True` |
 | `code` | `int` | *(필수)* | 응답 코드를 `int`로 변환 (없으면 `-1`) |
 | `message` | `str` | *(필수)* | 응답의 `desc` 문구 |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | 디코딩한 전체 응답 |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, `model_dump()`에서 제외) | 디코딩한 전체 응답 |
 
 `redeem_code`는 `raise_for_code=True`가 아닌 한 실패할 때도 이 객체를 돌려줍니다.
 
@@ -130,12 +156,21 @@ class APIError(SilverPalaceError):
 `fetch_current_token()`이 서비스에서 요청을 거부당했을 때 내는 `APIError`의
 하위 클래스입니다. 기본 문구는 `"fetchCurrentToken failed"`입니다.
 
+서비스는 신뢰되지 않은 기기에 `code: 1028`, 
+`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)` 엔벨로프를 돌려줍니다. silver.py는 이
+엔벨로프를 복호화하지 않고 그대로 돌려보내
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`를 냅니다. 이 오류는
+`device_id`가 없거나, `passportLogin`이 발급된 브라우저의
+`he_passport_device_id`와 다른 UUID일 때 납니다 — 짝이 되는 기기 ID를 넘기세요.
+
 ### RoleQueryError {: #rolequeryerror }
 
 `get_roles()`가 서비스에서 오류를 받았을 때 내는 `APIError`의 하위 클래스입니다
-(기본 문구 `"Failed to query roles"`). `redeem_code()`와 `get_gift_history()`가
-자동으로 캐릭터를 고르다가 캐릭터를 찾지 못해도 납니다:
-`RoleQueryError(None, "No roles found for this account")`.
+(기본 문구 `"Failed to query roles"`). 계정을 만들고 게임을 실행하지 않은 경우에는
+응답이 비어 오는데, 이때 `get_roles()`는 빈 리스트 `[]`를 돌려줍니다.
+`redeem_code()`와 `get_gift_history()`는 자동으로 캐릭터를 골라야 하므로 이 경우
+`RoleQueryError(None, "No roles found for this account. Launch the game and create a character first.")`를
+냅니다.
 
 ### ExchangeError {: #exchangeerror }
 
@@ -151,7 +186,7 @@ class APIError(SilverPalaceError):
 | 예외 | 나는 곳 |
 | --- | --- |
 | `CryptoError` | 응답을 디코딩하지 못한 모든 호출 |
-| `AuthError` | `fetch_current_token` (요청 거부) |
+| `AuthError` | `fetch_current_token` (요청 거부 — 예: `1028` `PASSPORT_DEVICE_NOT_TRUSTED_ERROR`) |
 | `RoleQueryError` | `get_roles` (요청 거부), `redeem_code` / `get_gift_history` (캐릭터 없음) |
 | `ExchangeError` | `get_gift_history` (0이 아닌 모든 코드), `redeem_code` (0이 아닌 코드 + `raise_for_code=True`) |
 

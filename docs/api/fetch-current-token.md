@@ -1,9 +1,10 @@
 # Refreshing Tokens
 
-`fetch_current_token()` turns your `passportLogin` cookie into an active game session
-token. Most of the time you don't have to call it yourself — `redeem_code()` and
-`get_gift_history()` fetch a token automatically when they need one. Call it directly
-when you want to refresh the token or look at your session details.
+`fetch_current_token()` turns your `passportLogin` cookie — together with the paired
+`he_passport_device_id` (`device_id=`) — into an active game session token. Most of the
+time you don't have to call it yourself — `redeem_code()` and `get_gift_history()`
+fetch a token automatically when they need one. Call it directly when you want to
+refresh the token or look at your session details.
 
 ## The basics
 
@@ -31,6 +32,8 @@ TokenInfo(channel_token='...', hei_token='...', passport_id='123456789', server_
 
 The result is a [`TokenInfo`](../models-and-errors.md#tokeninfo) and is also kept on
 `client.token`. Calling the method again replaces the cached token with a fresh one.
+`TokenInfo` is a Pydantic model, so `token.model_dump()` returns a dict and
+`token.model_dump_json()` returns JSON text (both without `raw`).
 
 ## Choosing a device ID for one call
 
@@ -40,7 +43,15 @@ Pass `udid=` to use a different device ID just for this call:
 token = client.fetch_current_token(udid="ANOTHER_DEVICE_ID")
 ```
 
-If you don't pass one, the client uses `client.udid` (set with `device_id=` or a
+!!! warning "`device_id` is required"
+    The device ID must be the browser's `he_passport_device_id` from the same session
+    as `passportLogin`. If you don't pass `device_id=` (or a `he_passport_device_id`
+    cookie), the client falls back through `client.udid` and the cookie to a random
+    UUID for that call — and the service rejects it with
+    `AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`. Passing a different
+    UUID with `udid=` or `device_id=` gives the same error.
+
+When you don't pass `udid=`, the client uses `client.udid` (set with `device_id=` or a
 `he_passport_device_id` cookie), then the cookie itself, and finally a random UUID for
 that single call.
 
@@ -85,7 +96,10 @@ asyncio.run(main())
 ## Catching errors
 
 If the cookies are missing or expired, the request fails with
-[`AuthError`](../models-and-errors.md#autherror):
+[`AuthError`](../models-and-errors.md#autherror). The service reports an untrusted or
+missing device ID as `code: 1028`
+(`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`), which becomes
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")` — check `exc.code`.
 
 ```python
 from silverpalace import AuthError, SilverClient, SilverPalaceError
@@ -98,7 +112,7 @@ client = SilverClient(
 try:
     token = client.fetch_current_token()
 except AuthError as exc:
-    print("Token request failed:", exc.message)
+    print("Token request failed:", exc.code, exc.message)   # e.g. 1028 PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)
 except SilverPalaceError as exc:
     print("Unexpected error:", exc)
 ```

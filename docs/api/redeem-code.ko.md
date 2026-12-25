@@ -40,7 +40,8 @@ ExchangeResult(ok=False, code=1001, message='Invalid gift code')
 
 돌려받는 것은 `ok`, `code`, `message`와 서버 응답을 그대로 담은 `raw`를 가진
 [`ExchangeResult`](../models-and-errors.md#exchangeresult)입니다. 기본 설정에서는
-입력에 실패해도 예외가 나지 않으니 `result.ok`를 확인하세요.
+입력에 실패해도 예외가 나지 않으니 `result.ok`를 확인하세요. `ExchangeResult`는
+Pydantic 모델이라 `result.model_dump()`, `result.model_dump_json()`도 쓸 수 있습니다.
 
 ```python
 result = client.redeem_code("  YOUR-GIFT-CODE  ")
@@ -144,8 +145,13 @@ except RoleQueryError as exc:
 except ExchangeError as exc:
     print("코드가 거부되었습니다:", exc.code, exc.message)
 except AuthError as exc:
-    print("쿠키가 유효하지 않습니다:", exc.message)
+    print("쿠키가 유효하지 않습니다:", exc.code, exc.message)   # 1028 = PASSPORT_DEVICE_NOT_TRUSTED_ERROR
 ```
+
+`code: 1028`(`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`)인 `AuthError`는 짝이 되는
+브라우저 `he_passport_device_id`를 `device_id=`로 넘기지 않았거나(다른 UUID를 넘긴
+경우) 토큰 요청이 거부되었다는 뜻입니다. `exc.code`가 `None`인 `RoleQueryError`는
+아직 캐릭터가 없다는 뜻이나, 게임을 먼저 실행하세요.
 
 2xx가 아닌 HTTP 응답은 `requests.HTTPError`(비동기 클라이언트는
 `httpx.HTTPStatusError`)로 올라옵니다. 전체 목록은

@@ -13,9 +13,11 @@ from http.cookiejar import Cookie, CookieJar
 from pathlib import Path
 from typing import Any, Mapping, TypeVar
 
+from pydantic import ValidationError
+
 from .crypto import DEFAULT_SERVER_PUBLIC_KEY_B64, EncryptedEnvelope, decrypt_response
 from .errors import AuthError, ExchangeError, RoleQueryError
-from .models import ExchangeResult, GiftHistoryPage, GiftRecord, Role, TokenInfo
+from .models import APIEnvelope, ExchangeResult, GiftHistoryPage, GiftRecord, Role, TokenInfo
 
 LOGIN_BASE_URL = "https://login.elementagames.com/v3"
 WEB_BASE_URL = "https://silverpalace.elementagames.com"
@@ -29,15 +31,23 @@ DEFAULT_USER_AGENT = (
     "Chrome/131.0.0.0 Safari/537.36"
 )
 
-DEFAULT_COOKIE_DOMAIN = ".elementagames.com"
+LOGIN_COOKIE_DOMAIN = "login.elementagames.com"
 WEBSITE_COOKIE_DOMAIN = "silverpalace.elementagames.com"
+# Elementa sets ``passportLogin`` on the login host (not ``.elementagames.com``),
+# so new cookies default to the host-only login domain to avoid duplicates.
+DEFAULT_COOKIE_DOMAIN = LOGIN_COOKIE_DOMAIN
 
 _ClientT = TypeVar("_ClientT", bound="_BaseSilverClient")
 
 
 def cookie_domain(name: str) -> str:
-    """Return the cookie domain Elementa uses for ``name``."""
-    return WEBSITE_COOKIE_DOMAIN if name == "silver_website_session" else DEFAULT_COOKIE_DOMAIN
+    """Return the cookie domain Elementa uses for ``name``.
+
+    ``silver_website_session`` lives on the website host, while the login
+    cookies (``passportLogin``, ``he_passport_device_id``) are host-only cookies
+    on ``login.elementagames.com``.
+    """
+    return WEBSITE_COOKIE_DOMAIN if name == "silver_website_session" else LOGIN_COOKIE_DOMAIN
 
 
 def make_cookie(
@@ -120,11 +130,84 @@ class _BaseSilverClient:
 
     # -- Cookie helpers ----------------------------------------------------
 
+    @staticmethod
+    def _cookie_priority(cookie: Cookie) -> tuple[int, int, float, int]:
+        """Sort key putting the best candidate first for :meth:`_get_cookie`.
+
+        Prefer the most specific domain (``login.elementagames.com`` beats
+        ``.elementagames.com``; a dot-prefixed ``.login.elementagames.com`` is
+        the same host), then the longer path, then the latest ``expires``. On a
+        full tie a dot-domain cookie wins, because that is how cookiejar stores
+        a freshly received ``Set-Cookie: ...; Domain=...`` header.
+        """
+        raw_domain = (cookie.domain or "").lstrip(".").lower()
+        dot_domain = 0 if (cookie.domain or "").startswith(".") else 1
+        expires = float(cookie.expires) if cookie.expires is not None else -1.0
+        return (-len(raw_domain), -len(cookie.path or "/"), -expires, dot_domain)
+
     def _get_cookie(self, name: str) -> str | None:
-        for cookie in self._cookie_jar():
+        """Return the most relevant value for ``name`` when domains collide."""
+        candidates = [cookie for cookie in self._cookie_jar() if cookie.name == name]
+        if not candidates:
+            return None
+        candidates.sort(key=self._cookie_priority)
+        return candidates[0].value
+
+    def _remove_cookies_named(self, name: str) -> None:
+        """Drop every cookie called ``name`` regardless of domain/path."""
+        jar = self._cookie_jar()
+        for cookie in list(jar):
             if cookie.name == name:
-                return cookie.value
-        return None
+                try:
+                    jar.clear(cookie.domain, cookie.path, cookie.name)
+                except KeyError:
+                    pass
+
+    def _dedupe_cookies(self) -> None:
+        """Keep only the best-ranked cookie when a name exists in several domains.
+
+        ``Set-Cookie: ...; Domain=login.elementagames.com`` is stored by
+        cookiejar as ``.login.elementagames.com`` while a manually seeded
+        cookie lives on ``login.elementagames.com``; both would otherwise be
+        sent and saved, so the stale duplicate is removed and the winner is
+        re-stored as a host-only cookie on the login/website host.
+        """
+        jar = self._cookie_jar()
+        by_name: dict[str, list[Cookie]] = {}
+        for cookie in list(jar):
+            by_name.setdefault(cookie.name, []).append(cookie)
+        host_only_domains = {LOGIN_COOKIE_DOMAIN, WEBSITE_COOKIE_DOMAIN}
+        for cookies in by_name.values():
+            if len(cookies) < 2:
+                continue
+            cookies.sort(key=self._cookie_priority)
+            winner, losers = cookies[0], cookies[1:]
+            for stale in losers:
+                try:
+                    jar.clear(stale.domain, stale.path, stale.name)
+                except KeyError:
+                    pass
+            stripped = (winner.domain or "").lstrip(".").lower()
+            if (winner.domain or "").startswith(".") and stripped in host_only_domains:
+                try:
+                    jar.clear(winner.domain, winner.path, winner.name)
+                except KeyError:
+                    pass
+                self._set_cookie(
+                    winner.name, winner.value, domain=stripped, path=winner.path or "/",
+                    expires=int(winner.expires) if winner.expires is not None else None,
+                    secure=bool(winner.secure),
+                )
+
+    def _sync_cookie_state(self) -> None:
+        """Mirror cookies refreshed by ``Set-Cookie`` back onto attributes."""
+        self._dedupe_cookies()
+        current = self._get_cookie("passportLogin")
+        if current:
+            self.passport_login = current
+        device = self._get_cookie("he_passport_device_id")
+        if device and not self.udid:
+            self.udid = device
 
     def _get_device_id(self, udid: str | None = None) -> str:
         return (
@@ -145,6 +228,7 @@ class _BaseSilverClient:
             for name, value in cookies.items():
                 if not value:
                     continue
+                self._remove_cookies_named(name)
                 self._set_cookie(name, value, domain=cookie_domain(name))
                 if name == "he_passport_device_id" and not self.udid:
                     self.udid = value
@@ -152,14 +236,17 @@ class _BaseSilverClient:
                     self.passport_login = value
 
         if passport_login:
+            self._remove_cookies_named("passportLogin")
             self._set_cookie("passportLogin", passport_login, domain=cookie_domain("passportLogin"))
             self.passport_login = passport_login
         if device_id:
+            self._remove_cookies_named("he_passport_device_id")
             self._set_cookie(
                 "he_passport_device_id", device_id, domain=cookie_domain("he_passport_device_id"),
             )
             self.udid = device_id
         if silver_website_session:
+            self._remove_cookies_named("silver_website_session")
             self._set_cookie(
                 "silver_website_session", silver_website_session,
                 domain=cookie_domain("silver_website_session"),
@@ -296,10 +383,67 @@ class _BaseSilverClient:
 
     @staticmethod
     def _parse_encrypted_body(body_text: str, shared_key: bytes) -> dict[str, Any]:
-        body_text = body_text.strip()
+        """Decode a login API response body.
+
+        Real responses are a plain JSON envelope whose ``data`` holds the
+        AES-GCM Base64 ciphertext::
+
+            {"code": 0, "message": "", "data": "<ciphertext>"}
+            {"code": 1028, "message": "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)", "data": null}
+
+        * ``code != 0`` is returned as-is without attempting decryption so the
+          caller can raise a clean ``AuthError`` / ``RoleQueryError``.
+        * ``code == 0`` with a non-empty string ``data`` is decrypted and
+          returned as ``{"code", "message", "data", "ret"}`` to match the
+          ``_parse_token_response`` / ``_parse_roles_response`` helpers.
+        * Bodies that are not JSON are treated as legacy raw Base64 ciphertext
+          and decrypted directly.
+        """
+        body_text = (body_text or "").strip()
         if not body_text:
             return {}
-        # SDK responses are Base64 AES-GCM strings; fall back to JSON if plain.
+
+        plain: Any = None
+        try:
+            plain = json.loads(body_text)
+        except json.JSONDecodeError:
+            plain = None
+
+        # A JSON string literal (e.g. "<ciphertext>") is still ciphertext.
+        if isinstance(plain, str):
+            body_text = plain.strip()
+            plain = None
+        elif isinstance(plain, dict):
+            is_envelope = "code" in plain and ("message" in plain or "data" in plain)
+            if not is_envelope:
+                # Plaintext JSON response from the service.
+                return plain
+            try:
+                envelope = APIEnvelope.model_validate(plain)
+            except ValidationError:
+                return plain
+            payload = envelope.model_dump()
+            if envelope.code != 0:
+                return payload
+            data = envelope.data
+            if isinstance(data, str) and data.strip():
+                decrypted = decrypt_response(data.strip(), shared_key)
+            elif isinstance(data, (dict, list)):
+                decrypted = data
+            else:
+                return payload
+            return {
+                "code": envelope.code,
+                "message": envelope.message,
+                "data": decrypted,
+                "ret": decrypted,
+            }
+        elif plain is not None:
+            return {"raw": plain}
+
+        # Legacy/raw transport: the whole body is a Base64 AES-GCM string.
+        if not body_text:
+            return {}
         decoded = decrypt_response(body_text, shared_key)
         return decoded if isinstance(decoded, dict) else {"raw": decoded}
 
@@ -307,17 +451,34 @@ class _BaseSilverClient:
     def _parse_token_response(data: dict[str, Any]) -> TokenInfo:
         code = data.get("code")
         if code not in (None, 0):
-            raise AuthError(code, str(data.get("message", "fetchCurrentToken failed")), raw=data)
+            message = data.get("message") or "fetchCurrentToken failed"
+            raise AuthError(code, str(message), raw=data)
         ret = data.get("ret") if isinstance(data.get("ret"), dict) else data
         return TokenInfo.from_dict(ret)
 
     @staticmethod
     def _parse_roles_response(data: dict[str, Any]) -> list[Role]:
+        """Return roles, or ``[]`` when the account has no character yet.
+
+        An account that was created without launching the game answers with no
+        usable ``ret``/``list`` (``None``, ``""``, ``{}``, ``{"list": null}``
+        or ``{"list": []}``); all of those map to an empty list instead of
+        raising ``AttributeError`` / ``TypeError``.
+        """
+        if not isinstance(data, dict):
+            return []
         code = data.get("code")
         if code not in (None, 0):
-            raise RoleQueryError(code, str(data.get("message", "Failed to query roles")), raw=data)
-        ret = data.get("ret") if isinstance(data.get("ret"), dict) else {}
-        items = ret.get("list") if isinstance(ret.get("list"), list) else []
+            message = data.get("message") or "Failed to query roles"
+            raise RoleQueryError(code, str(message), raw=data)
+        ret = data.get("ret")
+        if not isinstance(ret, dict):
+            ret = data.get("data")
+        if not isinstance(ret, dict):
+            return []
+        items = ret.get("list")
+        if not isinstance(items, list):
+            return []
         return [Role.from_dict(item) for item in items if isinstance(item, dict)]
 
     @staticmethod

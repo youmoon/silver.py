@@ -1,111 +1,158 @@
-"""Data models for Silver Palace API responses."""
+"""Pydantic v2 models for Silver Palace API responses.
+
+Every model accepts the wire (camelCase) aliases as well as the Python
+snake_case field names (``populate_by_name=True``), tolerates unknown fields
+from the service (``extra="allow"``), and keeps the untouched response dict in
+a ``raw`` field that is excluded from ``repr()`` and ``model_dump()``.
+
+Models are normal Pydantic ``BaseModel`` subclasses, so ``model_dump()``,
+``model_dump_json()`` and ``model_validate()`` all work as usual. Each model
+also keeps a ``from_dict()`` convenience constructor for the nested payloads
+the service returns.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict, Field
 
-@dataclass(slots=True)
-class TokenInfo:
+
+def _as_str(value: Any) -> str:
+    return "" if value is None else str(value)
+
+
+def _as_str_or_none(value: Any) -> str | None:
+    return None if value is None else str(value)
+
+
+def _as_int_or_none(value: Any) -> int | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return int(value)
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class _APIModel(BaseModel):
+    """Shared Pydantic configuration for response models."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="allow")
+
+
+class APIEnvelope(_APIModel):
+    """Plain JSON envelope that wraps every encrypted SDK response.
+
+    Success looks like ``{"code": 0, "message": "", "data": "<ciphertext>"}``
+    and failures like
+    ``{"code": 1028, "message": "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)", "data": null}``.
+    """
+
+    code: int
+    message: str = ""
+    data: Any = None
+
+
+class TokenInfo(_APIModel):
     """Session token information returned by ``fetchCurrentToken``."""
 
-    channel_token: str
-    hei_token: str
-    passport_id: str | int | None = None
-    server_id: str | None = None
+    channel_token: str = Field(alias="channelToken")
+    hei_token: str = Field(alias="heiToken")
+    passport_id: str | int | None = Field(default=None, alias="passportId")
+    server_id: str | None = Field(default=None, alias="serverId")
     unionid: str | None = None
-    channel_uid: str | None = None
-    channel_name: str = "official"
-    login_status: str | None = None
-    expire_time: int | None = None
-    raw: dict[str, Any] = field(default_factory=dict, repr=False)
+    channel_uid: str | None = Field(default=None, alias="channelUid")
+    channel_name: str = Field(default="official", alias="channelName")
+    login_status: str | None = Field(default=None, alias="loginStatus")
+    expire_time: int | None = Field(default=None, alias="expireTime")
+    raw: dict[str, Any] = Field(default_factory=dict, exclude=True, repr=False)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TokenInfo:
         # Handle both flat loginData and nested ret/loginData payloads.
-        source = data
+        source: dict[str, Any] = data
         if isinstance(data.get("loginData"), dict):
             source = data["loginData"]
         elif isinstance(data.get("data"), dict):
             source = data["data"]
 
+        server_id = source.get("serverId")
         return cls(
-            channel_token=str(source.get("channelToken", "")),
-            hei_token=str(source.get("heiToken", "")),
+            channel_token=_as_str(source.get("channelToken")),
+            hei_token=_as_str(source.get("heiToken")),
             passport_id=source.get("passportId"),
-            server_id=str(source["serverId"]) if source.get("serverId") is not None else None,
-            unionid=source.get("unionid"),
-            channel_uid=source.get("channelUid"),
-            channel_name=str(source.get("channelName") or "official"),
-            login_status=source.get("loginStatus"),
-            expire_time=source.get("expireTime"),
+            server_id=None if server_id is None else str(server_id),
+            unionid=_as_str_or_none(source.get("unionid")),
+            channel_uid=_as_str_or_none(source.get("channelUid")),
+            channel_name=_as_str(source.get("channelName")) or "official",
+            login_status=_as_str_or_none(source.get("loginStatus")),
+            expire_time=_as_int_or_none(source.get("expireTime")),
             raw=data,
         )
 
 
-@dataclass(slots=True)
-class Role:
+class Role(_APIModel):
     """Game character/role information returned by ``passport/role/query``."""
 
-    role_uid: str
-    server_id: str
-    role_name: str = ""
-    server_name: str = ""
-    app_id: str = "silver"
-    app_name: str = ""
-    channel_name: str = "official"
-    server_type: str = ""
-    binding_type: str = ""
-    role_status: int | None = None
-    bind_at: int | None = None
-    updated_at: int | None = None
-    raw: dict[str, Any] = field(default_factory=dict, repr=False)
+    role_uid: str = Field(alias="roleUid")
+    server_id: str = Field(alias="serverId")
+    role_name: str = Field(default="", alias="roleName")
+    server_name: str = Field(default="", alias="serverName")
+    app_id: str = Field(default="silver", alias="appId")
+    app_name: str = Field(default="", alias="appName")
+    channel_name: str = Field(default="official", alias="channelName")
+    server_type: str = Field(default="", alias="serverType")
+    binding_type: str = Field(default="", alias="bindingType")
+    role_status: int | None = Field(default=None, alias="roleStatus")
+    bind_at: int | None = Field(default=None, alias="bindAt")
+    updated_at: int | None = Field(default=None, alias="updatedAt")
+    raw: dict[str, Any] = Field(default_factory=dict, exclude=True, repr=False)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Role:
         return cls(
-            role_uid=str(data.get("roleUid", "")),
-            server_id=str(data.get("serverId", "")),
-            role_name=str(data.get("roleName", "")),
-            server_name=str(data.get("serverName", "")),
-            app_id=str(data.get("appId", "silver")),
-            app_name=str(data.get("appName", "")),
-            channel_name=str(data.get("channelName") or "official"),
-            server_type=str(data.get("serverType", "")),
-            binding_type=str(data.get("bindingType", "")),
-            role_status=data.get("roleStatus"),
-            bind_at=data.get("bindAt"),
-            updated_at=data.get("updatedAt"),
+            role_uid=_as_str(data.get("roleUid")),
+            server_id=_as_str(data.get("serverId")),
+            role_name=_as_str(data.get("roleName")),
+            server_name=_as_str(data.get("serverName")),
+            app_id=_as_str(data.get("appId")) or "silver",
+            app_name=_as_str(data.get("appName")),
+            channel_name=_as_str(data.get("channelName")) or "official",
+            server_type=_as_str(data.get("serverType")),
+            binding_type=_as_str(data.get("bindingType")),
+            role_status=_as_int_or_none(data.get("roleStatus")),
+            bind_at=_as_int_or_none(data.get("bindAt")),
+            updated_at=_as_int_or_none(data.get("updatedAt")),
             raw=data,
         )
 
 
-@dataclass(slots=True)
-class GiftRecord:
+class GiftRecord(_APIModel):
     """Single redeemed gift record from ``/gift/history``."""
 
     id: int
     code: str
-    role_id: str
-    world_id: str
-    created_at: str
-    raw: dict[str, Any] = field(default_factory=dict, repr=False)
+    role_id: str = Field(alias="roleId")
+    world_id: str = Field(alias="worldId")
+    created_at: str = Field(alias="createdAt")
+    raw: dict[str, Any] = Field(default_factory=dict, exclude=True, repr=False)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> GiftRecord:
         return cls(
-            id=int(data.get("id", 0)),
-            code=str(data.get("code", "")),
-            role_id=str(data.get("roleId", "")),
-            world_id=str(data.get("worldId", "")),
-            created_at=str(data.get("createdAt", "")),
+            id=_as_int_or_none(data.get("id")) or 0,
+            code=_as_str(data.get("code")),
+            role_id=_as_str(data.get("roleId")),
+            world_id=_as_str(data.get("worldId")),
+            created_at=_as_str(data.get("createdAt")),
             raw=data,
         )
 
 
-@dataclass(slots=True)
-class GiftHistoryPage:
+class GiftHistoryPage(_APIModel):
     """Paginated result returned by ``/gift/history``."""
 
     records: list[GiftRecord]
@@ -114,11 +161,10 @@ class GiftHistoryPage:
     limit: int = 10
 
 
-@dataclass(slots=True)
-class ExchangeResult:
+class ExchangeResult(_APIModel):
     """Result returned by ``/gift/exchange``."""
 
     ok: bool
     code: int
-    message: str
-    raw: dict[str, Any] = field(default_factory=dict, repr=False)
+    message: str = ""
+    raw: dict[str, Any] = Field(default_factory=dict, exclude=True, repr=False)

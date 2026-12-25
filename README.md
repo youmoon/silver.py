@@ -23,3 +23,8 @@ client = SilverClient(
 print(client.get_roles())
 print(client.redeem_code("YOUR_GIFT_CODE"))
 ```
+
+`passport_login` and `device_id` are a required pair from the same browser session
+(`passportLogin` and `he_passport_device_id`). If the paired device ID is missing or
+different, the token request fails with
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`.

@@ -16,14 +16,16 @@
   저장됩니다.
 - **캐릭터와 리딤 코드** — 계정에 연결된 캐릭터를 확인하고, 리딤 코드를 입력하고, 선물
   내역을 페이지별로 조회할 수 있습니다.
-- **타입이 잡힌 모델과 간단한 예외 계층** — 모든 예외가 `SilverPalaceError` 아래에
+- **Pydantic 모델과 간단한 예외 계층** — 모든 응답이 Pydantic v2 `BaseModel`
+  (`model_dump()`, `model_dump_json()`)이고, 모든 예외가 `SilverPalaceError` 아래에
   있습니다.
 
 ## 요구 사항
 
 - Python 3.10 이상(`requires-python = ">=3.10"`). 저장소는 `.python-version`에서 3.12를
   사용합니다.
-- 실행 의존성: `requests>=2.31.0`, `httpx>=0.27.0`, `cryptography>=42.0.0`.
+- 실행 의존성: `requests>=2.31.0`, `httpx>=0.27.0`, `cryptography>=42.0.0`,
+  `pydantic>=2.7.0`.
 
 ## 설치
 
@@ -54,6 +56,11 @@ client = SilverClient(
 print(client.get_roles())
 print(client.redeem_code("YOUR_GIFT_CODE"))
 ```
+
+두 쿠키는 모두 필수이며 같은 브라우저 세션에서 가져와야 합니다. `passportLogin`
+쿠키와 그와 짝을 이루는 `he_passport_device_id`(`device_id=`)입니다. 짝이 되는 기기
+ID를 넘기지 않으면 토큰 요청이
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`로 실패합니다.
 
 쿠키 파일을 함께 쓰면 실행 사이에 갱신된 쿠키가 유지됩니다.
 
@@ -87,7 +94,7 @@ asyncio.run(main())
 | 임포트 | 내용 |
 | --- | --- |
 | `from silverpalace import SilverClient, SilverAsyncClient` | 동기·비동기 클라이언트 |
-| `from silverpalace import TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | 응답 모델 |
+| `from silverpalace import APIEnvelope, TokenInfo, Role, GiftRecord, GiftHistoryPage, ExchangeResult` | 응답 모델 (Pydantic v2) |
 | `from silverpalace import SilverPalaceError, APIError, AuthError, RoleQueryError, ExchangeError, CryptoError` | 예외 |
 
 프로젝트 이름은 `silver.py`이고 패키지 이름은 `silverpalace`입니다.

@@ -30,7 +30,8 @@ GiftHistoryPage(records=[GiftRecord(id=123, code='SAMPLECODE', role_id='10000000
 
 결과는 `records`, `total`, `page`, `limit`을 가진
 [`GiftHistoryPage`](../models-and-errors.md#gifthistorypage)입니다. 인자 없이
-부르면 계정의 첫 번째 캐릭터와 첫 페이지를 사용합니다.
+부르면 계정의 첫 번째 캐릭터와 첫 페이지를 사용합니다. 두 모델 모두 Pydantic
+모델이라 `page.model_dump()`, `page.model_dump_json()`을 쓸 수 있습니다(항목 포함).
 
 ## 다른 캐릭터/서버를 보려면
 
@@ -104,7 +105,7 @@ asyncio.run(main())
 [`ExchangeError`](../models-and-errors.md#exchangeerror)를 냅니다.
 
 ```python
-from silverpalace import ExchangeError, RoleQueryError, SilverClient
+from silverpalace import AuthError, ExchangeError, RoleQueryError, SilverClient
 
 client = SilverClient(
     passport_login="YOUR_PASSPORT_LOGIN",
@@ -117,7 +118,14 @@ except RoleQueryError as exc:
     print("이 계정에 캐릭터가 없습니다:", exc.message)
 except ExchangeError as exc:
     print("선물 내역 조회 실패:", exc.code, exc.message)
+except AuthError as exc:
+    print("토큰 요청 실패:", exc.code, exc.message)   # 1028 = PASSPORT_DEVICE_NOT_TRUSTED_ERROR
 ```
+
+아직 캐릭터가 없으면 `exc.code`가 `None`, `exc.message`가
+`"No roles found for this account. Launch the game and create a character first."`입니다.
+`code: 1028`(`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`)인 `AuthError`는 짝이 되는
+브라우저 `he_passport_device_id`를 `device_id=`로 넘기지 않았다는 뜻입니다.
 
 ## 다음 문서
 

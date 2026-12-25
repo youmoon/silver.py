@@ -40,7 +40,8 @@ automatically if you haven't called `fetch_current_token()` yet.
 
 You get back an [`ExchangeResult`](../models-and-errors.md#exchangeresult) with `ok`,
 `code`, `message` and the untouched response in `raw`. By default a failed redemption
-does **not** raise — check `result.ok`:
+does **not** raise — check `result.ok`. `ExchangeResult` is a Pydantic model, so
+`result.model_dump()` and `result.model_dump_json()` are available as well.
 
 ```python
 result = client.redeem_code("  YOUR-GIFT-CODE  ")
@@ -144,8 +145,13 @@ except RoleQueryError as exc:
 except ExchangeError as exc:
     print("Code rejected:", exc.code, exc.message)
 except AuthError as exc:
-    print("Cookies are not valid:", exc.message)
+    print("Cookies are not valid:", exc.code, exc.message)   # 1028 = PASSPORT_DEVICE_NOT_TRUSTED_ERROR
 ```
+
+An `AuthError` with `code: 1028` (`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`) means the
+token request was sent without the paired browser `he_passport_device_id` (or with a
+different UUID) — pass it as `device_id=`. A `RoleQueryError` with `exc.code is None`
+means the account has no character yet: launch the game first.
 
 A non-2xx HTTP response raises `requests.HTTPError` (or `httpx.HTTPStatusError` with
 the async client). See [Models & Errors](../models-and-errors.md#exceptions) for the

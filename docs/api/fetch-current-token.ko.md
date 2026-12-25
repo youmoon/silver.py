@@ -1,9 +1,10 @@
 # 토큰 가져오기
 
-`fetch_current_token()`은 `passportLogin` 쿠키로 게임 세션 토큰을 받아 옵니다.
-보통은 직접 부를 일이 거의 없습니다 — `redeem_code()`와 `get_gift_history()`가
-필요할 때 토큰을 알아서 가져옵니다. 토큰을 새로 받고 싶거나 세션 정보를 확인하고
-싶을 때 직접 호출하면 됩니다.
+`fetch_current_token()`은 `passportLogin` 쿠키를 짝이 되는 `he_passport_device_id`
+(`device_id=`)와 함께 보내 게임 세션 토큰을 받아 옵니다. 보통은 직접 부를 일이 거의
+없습니다 — `redeem_code()`와 `get_gift_history()`가 필요할 때 토큰을 알아서
+가져옵니다. 토큰을 새로 받고 싶거나 세션 정보를 확인하고 싶을 때 직접 호출하면
+됩니다.
 
 ## 기본 코드
 
@@ -30,7 +31,9 @@ TokenInfo(channel_token='...', hei_token='...', passport_id='123456789', server_
 ```
 
 결과는 [`TokenInfo`](../models-and-errors.md#tokeninfo)이며 `client.token`에도
-저장됩니다. 다시 부르면 캐시된 토큰이 새 토큰으로 바뀝니다.
+저장됩니다. 다시 부르면 캐시된 토큰이 새 토큰으로 바뀝니다. `TokenInfo`는 Pydantic
+모델이라 `token.model_dump()`로 딕셔너리를, `token.model_dump_json()`으로 JSON
+문자열을 얻을 수 있습니다(둘 다 `raw`는 빠집니다).
 
 ## 이번 호출만 기기 ID 지정하기
 
@@ -40,8 +43,16 @@ TokenInfo(channel_token='...', hei_token='...', passport_id='123456789', server_
 token = client.fetch_current_token(udid="ANOTHER_DEVICE_ID")
 ```
 
-넘기지 않으면 `client.udid`(`device_id=`나 `he_passport_device_id` 쿠키로 설정), 그다음
-`he_passport_device_id` 쿠키, 마지막으로 이번 호출용 랜덤 UUID 순서로 고릅니다.
+!!! warning "`device_id`는 필수입니다"
+    기기 ID는 `passportLogin`과 같은 세션의 브라우저 `he_passport_device_id`여야
+    합니다. `device_id=`(또는 `he_passport_device_id` 쿠키)로 넘기지 않으면
+    클라이언트가 `client.udid`와 쿠키를 거쳐 이번 호출용 랜덤 UUID를 쓰게 되고,
+    서비스가 `AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`로
+    거부합니다. `udid=`나 `device_id=`에 다른 UUID를 넘겨도 같은 오류가 납니다.
+
+`udid=`를 넘기지 않으면 `client.udid`(`device_id=`나 `he_passport_device_id` 쿠키로
+설정), 그다음 `he_passport_device_id` 쿠키, 마지막으로 이번 호출용 랜덤 UUID 순서로
+고릅니다.
 
 선택 키워드 인자가 두 개 더 있습니다. `channel_token=`과 `hei_token=`은 값을 넘길
 때만 함께 보냅니다.
@@ -84,7 +95,10 @@ asyncio.run(main())
 ## 에러 잡기
 
 쿠키가 없거나 만료되었으면 [`AuthError`](../models-and-errors.md#autherror)가
-납니다.
+납니다. 기기 ID가 없거나 신뢰되지 않으면 서비스가 `code: 1028`
+(`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`)을 돌려주며,
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`가 됩니다 —
+`exc.code`를 확인하세요.
 
 ```python
 from silverpalace import AuthError, SilverClient, SilverPalaceError
@@ -97,7 +111,7 @@ client = SilverClient(
 try:
     token = client.fetch_current_token()
 except AuthError as exc:
-    print("토큰 요청 실패:", exc.message)
+    print("토큰 요청 실패:", exc.code, exc.message)   # 예: 1028 PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)
 except SilverPalaceError as exc:
     print("예상치 못한 오류:", exc)
 ```

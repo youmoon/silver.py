@@ -31,8 +31,10 @@ SilverClient(
 
 실제로 자주 쓰게 되는 옵션:
 
-- `passport_login`, `device_id`, `silver_website_session`, `cookies` — 사용할
-  쿠키입니다. 얻는 방법은 [인증](authentication.md)을 보세요.
+- `passport_login`, `device_id` — 꼭 함께 넘겨야 하는 쿠키 쌍입니다: 브라우저의
+  `passportLogin`과 `he_passport_device_id`. `silver_website_session`과 `cookies`로
+  선택 쿠키나 나머지 쿠키를 넘길 수 있습니다. 얻는 방법은 [인증](authentication.md)을
+  보세요.
 - `cookie_file` — 쿠키를 읽어 들이고 다시 저장할 JSON 파일.
 - `auto_save_cookies` — 요청마다 갱신된 쿠키를 `cookie_file`에 저장할지 (기본
   `True`).
@@ -110,7 +112,8 @@ asyncio.run(main())
 
 - `set_cookies(cookies=None, *, passport_login=None, device_id=None, silver_website_session=None)`
   — 세션의 쿠키를 추가하거나 갱신합니다. `device_id`를 설정하면 `client.udid`도
-  함께 설정됩니다.
+  함께 설정됩니다. `passportLogin`과 `he_passport_device_id`는
+  `login.elementagames.com`에 저장되며, 같은 이름의 예전 쿠키는 대체됩니다.
 - `save_cookies(path=None) -> Path` — 쿠키를 JSON 파일로 저장합니다. `path`를
   생략하면 `cookie_file`에 저장하며, 둘 다 없으면 `ValueError`가 납니다.
 - `load_cookies(path=None)` — 쿠키 파일(또는 `{name: value}` 형태의 JSON)을 읽어
@@ -122,7 +125,10 @@ asyncio.run(main())
 
 - `client.token` — `fetch_current_token()`이 마지막으로 받은
   [`TokenInfo`](models-and-errors.md#tokeninfo), 또는 `None`.
-- `client.udid` — 사용 중인 기기 ID (알고 있을 때).
+- `client.udid` — 로그인 호출에 함께 보내는 기기 ID(`device_id=` 또는
+  `he_passport_device_id` 쿠키). 브라우저의 `he_passport_device_id`를 넘기세요. 값이
+  없으면 랜덤 UUID가 나가고 서비스는 `AuthError(1028,
+  "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`를 돌려줍니다.
 - `client.passport_login` — 현재 `passportLogin` 쿠키 값. 쿠키를 설정하거나
   `update_passport()`로 갱신하면 함께 바뀝니다.
 - `client.lang`, `client.app_id`, `client.timeout`, `client.cookie_file`,
@@ -141,12 +147,17 @@ asyncio.run(main())
 
 `SilverAsyncClient`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
 
+모든 응답 모델은 Pydantic v2 모델이라 `model_dump()`, `model_dump_json()`,
+`model_validate()`를 그대로 쓸 수 있습니다 — [모델 및 오류](models-and-errors.md) 참고.
+
 ## 오류
 
 HTTP 실패는 감싸지 않습니다. 두 클라이언트 모두 응답마다 `raise_for_status()`를
 부르므로 2xx가 아닌 응답은 `requests.HTTPError`(동기) 또는
 `httpx.HTTPStatusError`(비동기)로 그대로 올라옵니다. 서비스가 알려 주는 오류는
-[모델 및 오류](models-and-errors.md#exceptions)에 정리해 두었습니다.
+[모델 및 오류](models-and-errors.md#exceptions)에 정리해 두었습니다. 기기 ID가 없거나
+맞지 않는 상태의 로그인 호출은
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`로 실패합니다.
 
 ## 비동기 전체 예제
 

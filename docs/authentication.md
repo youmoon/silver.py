@@ -10,12 +10,21 @@ library keeps them up to date as the server refreshes them.
 | Cookie | Required | Purpose |
 | --- | --- | --- |
 | `passportLogin` | Yes | Your signed-in session. All account calls use it. |
-| `he_passport_device_id` | Recommended | Device identifier. Also stored on `client.udid`. |
+| `he_passport_device_id` | Yes | Device identifier paired with `passportLogin`. Also stored on `client.udid`. |
 | `silver_website_session` | Optional | Website session cookie for the Silver Palace site. |
 
 To get these values, sign in to the Elementa / Silver Palace website in a browser and
 read the cookies set for `elementagames.com` (or export them to a cookie file). Treat
 them like a password — anyone who has `passportLogin` can act on your account.
+
+`passportLogin` and `he_passport_device_id` are a pair: both come from the same
+browser session, and the device ID must be the one that session was issued for.
+
+!!! warning "Pass the paired `he_passport_device_id`"
+    `passportLogin` only works together with the browser's `he_passport_device_id`.
+    If `device_id` is omitted (the client falls back to a random UUID) or is a
+    different UUID, `fetch_current_token()` fails with
+    `AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`.
 
 ## Passing cookies to a client
 
@@ -72,8 +81,13 @@ A few things worth knowing:
 - Empty values in the `cookies` mapping are skipped.
 - `device_id=` sets `client.udid`. A `he_passport_device_id` entry in `cookies` is used
   as `client.udid` only when it isn't set yet.
+- Always provide both `passport_login` and `device_id` (or `passportLogin` and
+  `he_passport_device_id` in `cookies` / the cookie file). They are a required pair.
 - An existing `cookie_file` is loaded first, before keyword arguments are applied, so
   values you pass explicitly win.
+- `passportLogin` and `he_passport_device_id` are stored on the host-only
+  `login.elementagames.com` domain, matching the server's `Set-Cookie` (Elementa does
+  not set `passportLogin` on `.elementagames.com`), so the cookie is not duplicated.
 
 ## Cookie file format
 
@@ -84,7 +98,7 @@ A few things worth knowing:
   {
     "name": "passportLogin",
     "value": "YOUR_PASSPORT_LOGIN",
-    "domain": ".elementagames.com",
+    "domain": "login.elementagames.com",
     "path": "/",
     "expires": 1767225600,
     "secure": false
@@ -92,7 +106,7 @@ A few things worth knowing:
   {
     "name": "he_passport_device_id",
     "value": "YOUR_HE_PASSPORT_DEVICE_ID",
-    "domain": ".elementagames.com",
+    "domain": "login.elementagames.com",
     "path": "/",
     "expires": null,
     "secure": false
@@ -101,7 +115,8 @@ A few things worth knowing:
 ```
 
 `load_cookies()` also accepts a flat `{"name": "value"}` object. If an entry in the
-array is missing `domain` or `path`, `.elementagames.com` and `/` are used instead.
+array is missing `domain` or `path`, `login.elementagames.com` and `/` are used
+instead.
 
 `cookies.json` is listed in the repository's `.gitignore` — keep it out of version
 control.
@@ -150,19 +165,27 @@ the async client, use `new_passport = await client.update_passport()`.
 
 ## Device ID (`udid`)
 
-`fetch_current_token()` sends a device ID. The client picks it in this order:
+`fetch_current_token()` sends a device ID, and the service checks it against the
+browser session that owns `passportLogin`. Always pass the browser's
+`he_passport_device_id` as `device_id=` (or through `cookies=` / the cookie file). The
+client picks the value in this order:
 
 1. the `udid=` argument of `fetch_current_token()`;
 2. `client.udid` (set by `device_id=` or a `he_passport_device_id` cookie);
 3. the `he_passport_device_id` cookie;
 4. a fresh random UUID — used for that call only, never saved.
 
+Only the browser's real `he_passport_device_id` is trusted. If none is available the
+random fallback (4) is sent, and the service rejects it; passing any other UUID also
+fails. Both cases raise
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`.
+
 ## Which calls use which credential
 
 | Call | Uses |
 | --- | --- |
-| [`fetch_current_token`](api/fetch-current-token.md) | `passportLogin` cookie |
-| [`update_passport`](#refreshing-the-login-cookie) | `passportLogin` cookie |
+| [`fetch_current_token`](api/fetch-current-token.md) | `passportLogin` + `he_passport_device_id` |
+| [`update_passport`](#refreshing-the-login-cookie) | `passportLogin` + `he_passport_device_id` |
 | [`get_roles`](api/get-roles.md) | `passportLogin` cookie |
 | [`redeem_code`](api/redeem-code.md) | game token from `client.token` — fetched automatically when missing |
 | [`get_gift_history`](api/get-gift-history.md) | game token from `client.token` — fetched automatically when missing |

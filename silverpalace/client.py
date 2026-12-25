@@ -94,6 +94,7 @@ class SilverClient(_BaseSilverClient):
             headers=headers, timeout=self.timeout,
         )
         resp.raise_for_status()
+        self._sync_cookie_state()
         self._maybe_save_cookies()
         return self._parse_encrypted_body(resp.text, envelope.shared_key)
 
@@ -103,6 +104,7 @@ class SilverClient(_BaseSilverClient):
             headers=self._build_gift_headers(), timeout=self.timeout,
         )
         resp.raise_for_status()
+        self._sync_cookie_state()
         self._maybe_save_cookies()
         return resp.json()
 
@@ -135,7 +137,7 @@ class SilverClient(_BaseSilverClient):
         ``passportLogin`` value, or ``None`` if the jar has none.
         """
         self.fetch_current_token()
-        self.passport_login = self._get_cookie("passportLogin")
+        self._sync_cookie_state()
         self._maybe_save_cookies()
         return self.passport_login
 
@@ -158,7 +160,10 @@ class SilverClient(_BaseSilverClient):
         if not role_id or not world_id:
             roles = self.get_roles()
             if not roles:
-                raise RoleQueryError(None, "No roles found for this account")
+                raise RoleQueryError(
+                    None,
+                    "No roles found for this account. Launch the game and create a character first.",
+                )
             role_id = role_id or roles[0].role_uid
             world_id = world_id or roles[0].server_id
 
@@ -178,7 +183,10 @@ class SilverClient(_BaseSilverClient):
         if not role_id:
             roles = self.get_roles()
             if not roles:
-                raise RoleQueryError(None, "No roles found for this account")
+                raise RoleQueryError(
+                    None,
+                    "No roles found for this account. Launch the game and create a character first.",
+                )
             role_id = roles[0].role_uid
             world_id = world_id or roles[0].server_id
 

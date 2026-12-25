@@ -1,18 +1,44 @@
 # Models & Errors
 
-Responses come back as lightweight dataclass objects. Every model also keeps the
-untouched response dict in a `raw` field (`repr=False`), so you can inspect anything
-the wrapper doesn't expose.
+Responses come back as [Pydantic v2](https://docs.pydantic.dev/) `BaseModel` objects.
+Fields are written in snake_case and each one maps to the service's camelCase key
+through a Pydantic alias (`channel_token` ↔ `channelToken`). Both spellings are
+accepted (`populate_by_name=True`), unknown keys from the service are kept
+(`extra="allow"`), and every model also stores the untouched response dict in a `raw`
+field that is excluded from `repr()` and `model_dump()`.
+
+Because they are ordinary Pydantic models, `model_dump()`, `model_dump_json()` and
+`model_validate()` work as usual:
+
+```python
+role = client.get_roles()[0]
+role.model_dump()["role_name"]          # 'Detective'
+role.model_dump_json()                  # JSON text, without raw
+Role.model_validate({"roleUid": "1000000001", "serverId": "1000000001"})
+```
 
 ## Public exports
 
 `from silverpalace import ...` exposes:
 
 - Clients: `SilverClient`, `SilverAsyncClient`
-- Models: `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult`
+- Models: `APIEnvelope`, `TokenInfo`, `Role`, `GiftRecord`, `GiftHistoryPage`, `ExchangeResult`
 - Errors: `SilverPalaceError`, `CryptoError`, `APIError`, `AuthError`, `RoleQueryError`, `ExchangeError`
 
 ## Models
+
+### APIEnvelope {: #apienvelope }
+
+Plain JSON envelope that the service wraps around every encrypted login API response.
+
+| Field | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `code` | `int` | *(required)* | `0` on success; e.g. `1028` for an untrusted device |
+| `message` | `str` | `""` | Service message, e.g. `PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)` |
+| `data` | `Any` | `None` | On success, the Base64 AES-GCM ciphertext silver.py decrypts; `null` on failure |
+
+A non-zero `code` (such as `1028`) is handed to the matching exception
+(`AuthError` / `RoleQueryError`) without attempting decryption.
 
 ### TokenInfo {: #tokeninfo }
 
@@ -29,7 +55,7 @@ Session token information returned by [`fetch_current_token`](api/fetch-current-
 | `channel_name` | `str` | `"official"` | `channelName`, or `"official"` when empty/missing |
 | `login_status` | `str \| None` | `None` | `loginStatus` |
 | `expire_time` | `int \| None` | `None` | `expireTime` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original response dict |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, excluded from `model_dump()`) | Original response dict |
 
 ### Role {: #role }
 
@@ -49,7 +75,7 @@ Game character/role information returned by [`get_roles`](api/get-roles.md).
 | `role_status` | `int \| None` | `None` | `roleStatus` |
 | `bind_at` | `int \| None` | `None` | `bindAt` |
 | `updated_at` | `int \| None` | `None` | `updatedAt` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original role dict |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, excluded from `model_dump()`) | Original role dict |
 
 ### GiftRecord {: #giftrecord }
 
@@ -62,7 +88,7 @@ A single redeemed gift from [`get_gift_history`](api/get-gift-history.md).
 | `role_id` | `str` | *(required)* | `roleId` |
 | `world_id` | `str` | *(required)* | `worldId` |
 | `created_at` | `str` | *(required)* | `createdAt` |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Original record dict |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, excluded from `model_dump()`) | Original record dict |
 
 ### GiftHistoryPage {: #gifthistorypage }
 
@@ -84,7 +110,7 @@ Result returned by [`redeem_code`](api/redeem-code.md).
 | `ok` | `bool` | *(required)* | `True` when the response `code == 0` |
 | `code` | `int` | *(required)* | Response code as `int` (missing → `-1`) |
 | `message` | `str` | *(required)* | Response `desc` text |
-| `raw` | `dict[str, Any]` | `{}` (`repr=False`) | Full decoded response |
+| `raw` | `dict[str, Any]` | `{}` (`repr=False`, excluded from `model_dump()`) | Full decoded response |
 
 `redeem_code` returns this even on failure unless `raise_for_code=True`.
 
@@ -130,12 +156,22 @@ The string form is `f"[{code}] {message}"` when `code` is not `None`, otherwise 
 `APIError` subclass raised by `fetch_current_token()` when the service rejects the
 request. Default message: `"fetchCurrentToken failed"`.
 
+The service answers an untrusted device with `code: 1028` and
+`PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)`. silver.py returns that envelope untouched
+(no decryption attempt) and raises
+`AuthError(1028, "PASSPORT_DEVICE_NOT_TRUSTED_ERROR(1028)")`. This happens when
+`device_id` is missing or is a different UUID than the browser's
+`he_passport_device_id` that owns `passportLogin` — pass the paired device ID.
+
 ### RoleQueryError {: #rolequeryerror }
 
 `APIError` subclass raised by `get_roles()` when the service answers with an error
-(default message `"Failed to query roles"`). Also raised by `redeem_code()` and
-`get_gift_history()` when role auto-selection finds no roles:
-`RoleQueryError(None, "No roles found for this account")`.
+(default message `"Failed to query roles"`). An account that was created without
+launching the game answers with an empty payload; `get_roles()` returns `[]` for
+that. `redeem_code()` and `get_gift_history()` need a role for automatic selection,
+so they raise
+`RoleQueryError(None, "No roles found for this account. Launch the game and create a character first.")`
+in that case.
 
 ### ExchangeError {: #exchangeerror }
 
@@ -151,7 +187,7 @@ request. Default message: `"fetchCurrentToken failed"`.
 | Exception | Raised by |
 | --- | --- |
 | `CryptoError` | Any call that receives a response it cannot decode |
-| `AuthError` | `fetch_current_token` (request rejected) |
+| `AuthError` | `fetch_current_token` (request rejected, e.g. `1028` `PASSPORT_DEVICE_NOT_TRUSTED_ERROR`) |
 | `RoleQueryError` | `get_roles` (request rejected); `redeem_code` / `get_gift_history` (no roles) |
 | `ExchangeError` | `get_gift_history` (any non-zero code); `redeem_code` (non-zero code with `raise_for_code=True`) |
 
