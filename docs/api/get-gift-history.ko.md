@@ -57,6 +57,34 @@ page = client.get_gift_history(
 `role=`을 쓰면 `get_roles()` 호출도 아낄 수 있습니다. `world_id`는 직접 넘기거나
 `role=`이 값을 채운 경우에만 함께 보냅니다.
 
+## 전체 내역을 하나씩 받기
+
+`iter_gift_history()`는 페이지를 알아서 넘기며
+[`GiftRecord`](../models-and-errors.md#giftrecord)를 하나씩 돌려줍니다. 1페이지부터
+시작해 `limit`개를 다 돌려주거나 서비스에 더 받을 내역이 없을 때 멈춥니다:
+
+```python
+roles = client.get_roles()
+role = roles[0]
+
+for record in client.iter_gift_history(role=role, limit=25):
+    print(record.id, record.code, record.created_at)
+```
+
+루프 대신 리스트로 받고 싶다면 `list(client.iter_gift_history(role=role, limit=25))`로
+같은 항목들을 모을 수 있습니다. `limit=0`이면 요청을 보내지 않습니다. 비동기
+클라이언트에서는 `async for`를 씁니다:
+
+```python
+async for record in client.iter_gift_history(role=role, limit=25):
+    print(record.id, record.code, record.created_at)
+
+recent = [r async for r in client.iter_gift_history(role=role, limit=25)]
+```
+
+`limit`을 생략하면 전체 내역을 받습니다. 페이지를 직접 제어하고 싶을 때는 아래
+`page=` 수동 루프를 그대로 쓰면 됩니다.
+
 ## 다음 페이지를 보려면
 
 `page`는 `1`부터 시작합니다. 페이지 번호로 다음 페이지를 요청하세요.

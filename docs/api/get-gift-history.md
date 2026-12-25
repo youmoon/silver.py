@@ -57,6 +57,34 @@ An explicit `role_id` or `world_id` takes precedence over the matching value fro
 `role=` also saves you the `get_roles()` call. `world_id` is sent only if you include
 it (or `role=` supplies it).
 
+## Iterating over the history
+
+`iter_gift_history()` fetches the pages for you and yields one
+[`GiftRecord`](../models-and-errors.md#giftrecord) at a time, starting from page 1.
+It stops after `limit` records or when the service has no more records:
+
+```python
+roles = client.get_roles()
+role = roles[0]
+
+for record in client.iter_gift_history(role=role, limit=25):
+    print(record.id, record.code, record.created_at)
+```
+
+Want a plain list instead of a loop? `list(client.iter_gift_history(role=role, limit=25))`
+collects the same records. A `limit` of 0 sends no request. With the async client, use
+`async for`:
+
+```python
+async for record in client.iter_gift_history(role=role, limit=25):
+    print(record.id, record.code, record.created_at)
+
+recent = [r async for r in client.iter_gift_history(role=role, limit=25)]
+```
+
+Leave `limit` out to fetch the whole history. The manual `page=` loop below still
+works when you want to control each page yourself.
+
 ## Fetching the next page
 
 `page` starts at `1`. Ask for the next page by number:

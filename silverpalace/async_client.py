@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from http.cookiejar import CookieJar
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, AsyncIterator, Mapping
 
 import httpx
 
@@ -20,7 +20,7 @@ from ._base import (
 )
 from .crypto import DEFAULT_SERVER_PUBLIC_KEY_B64, encrypt_payload
 from .errors import RoleQueryError
-from .models import ExchangeResult, GiftHistoryPage, Role, TokenInfo
+from .models import ExchangeResult, GiftHistoryPage, GiftRecord, Role, TokenInfo
 
 
 class AsyncPassport(_BasePassport):
@@ -230,3 +230,46 @@ class AsyncPassport(_BasePassport):
         )
         data = await self._gift_post("/gift/history", payload)
         return self._parse_history_response(data, page=page)
+
+    async def iter_gift_history(
+        self, *, role: Role | None = None,
+        role_id: str | None = None, world_id: str | None = None,
+        limit: int | None = None, lang: str | None = None,
+    ) -> AsyncIterator[GiftRecord]:
+        """Yield gift history records, fetching pages automatically.
+
+        The role is resolved once for the whole run. Iteration stops after
+        ``limit`` records, or when the service reports no more records. A
+        ``limit`` of 0 (or less) sends no request and yields nothing.
+        """
+        if limit is not None and limit <= 0:
+            return
+
+        role_id, world_id = self._resolve_role_ids(role, role_id, world_id)
+        if not role_id:
+            roles = await self.get_roles()
+            if not roles:
+                raise RoleQueryError(
+                    None,
+                    "No roles found for this account. Launch the game and create a character first.",
+                )
+            role_id = roles[0].role_uid
+            world_id = world_id or roles[0].server_id
+
+        yielded = 0
+        page = 1
+        while True:
+            page_data = await self.get_gift_history(
+                role_id=role_id, world_id=world_id, page=page, lang=lang,
+            )
+            records = page_data.records
+            for record in records:
+                yield record
+                yielded += 1
+                if limit is not None and yielded >= limit:
+                    return
+            if not records or yielded >= page_data.total:
+                return
+            if len(records) < page_data.limit:
+                return
+            page += 1

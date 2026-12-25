@@ -144,8 +144,12 @@ See [Authentication](authentication.md) for the file format.
 | `get_roles(...)` | `list[Role]` | [Listing Characters](api/get-roles.md) |
 | `redeem_code(code, ...)` | `ExchangeResult` | [Redeeming a Gift Code](api/redeem-code.md) |
 | `get_gift_history(...)` | `GiftHistoryPage` | [Checking Gift History](api/get-gift-history.md) |
+| `iter_gift_history(...)` | `Iterator[GiftRecord]` | [Checking Gift History](api/get-gift-history.md) |
 
 On `AsyncPassport` every one of these is a coroutine — call it with `await`.
+`iter_gift_history()` is an iterator (use `async for` on `AsyncPassport`); it fetches
+pages automatically and yields `GiftRecord` items, stopping after `limit` records if
+given.
 
 To target a specific character, pass the `Role` object from `get_roles()` as `role=` —
 this is the recommended way, rather than passing `role_id` and `world_id` separately.

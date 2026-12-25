@@ -144,8 +144,12 @@ asyncio.run(main())
 | `get_roles(...)` | `list[Role]` | [캐릭터 목록 보기](api/get-roles.md) |
 | `redeem_code(code, ...)` | `ExchangeResult` | [리딤 코드 입력하기](api/redeem-code.md) |
 | `get_gift_history(...)` | `GiftHistoryPage` | [선물 내역 보기](api/get-gift-history.md) |
+| `iter_gift_history(...)` | `Iterator[GiftRecord]` | [선물 내역 보기](api/get-gift-history.md) |
 
 `AsyncPassport`에서는 모두 코루틴이므로 `await`를 붙여 부릅니다.
+`iter_gift_history()`는 이터레이터입니다(`AsyncPassport`에서는 `async for`).
+페이지를 알아서 넘기며 `GiftRecord`를 하나씩 돌려주고, `limit`을 주면 그 개수만큼
+받은 뒤 멈춥니다.
 
 특정 캐릭터를 지정할 때는 `get_roles()`가 돌려준 `Role` 객체를 `role=`로 넘기는
 것을 권장합니다(`role_id`와 `world_id`를 따로 넘기는 대신).
