@@ -123,6 +123,8 @@ asyncio.run(main())
 - `client.token` — `fetch_current_token()`이 마지막으로 받은
   [`TokenInfo`](models-and-errors.md#tokeninfo), 또는 `None`.
 - `client.udid` — 사용 중인 기기 ID (알고 있을 때).
+- `client.passport_login` — 현재 `passportLogin` 쿠키 값. 쿠키를 설정하거나
+  `update_passport()`로 갱신하면 함께 바뀝니다.
 - `client.lang`, `client.app_id`, `client.timeout`, `client.cookie_file`,
   `client.auto_save_cookies` — 현재 적용된 설정.
 - `client.session` — 내부의 `requests.Session` / `httpx.AsyncClient`.
@@ -132,6 +134,7 @@ asyncio.run(main())
 | 메서드 | 반환 | 가이드 |
 | --- | --- | --- |
 | `fetch_current_token(...)` | `TokenInfo` | [토큰 가져오기](api/fetch-current-token.md) |
+| `update_passport()` | `str` 또는 `None` | [로그인 쿠키 갱신](authentication.md#refreshing-the-login-cookie) |
 | `get_roles(...)` | `list[Role]` | [캐릭터 목록 보기](api/get-roles.md) |
 | `redeem_code(code, ...)` | `ExchangeResult` | [리딤 코드 입력하기](api/redeem-code.md) |
 | `get_gift_history(...)` | `GiftHistoryPage` | [선물 내역 보기](api/get-gift-history.md) |

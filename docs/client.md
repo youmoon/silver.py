@@ -122,6 +122,8 @@ See [Authentication](authentication.md) for the file format.
 - `client.token` — the last [`TokenInfo`](models-and-errors.md#tokeninfo) from
   `fetch_current_token()`, or `None`.
 - `client.udid` — the device ID in use, if known.
+- `client.passport_login` — the current `passportLogin` cookie value, kept in
+  sync when cookies are set or refreshed with `update_passport()`.
 - `client.lang`, `client.app_id`, `client.timeout`, `client.cookie_file`,
   `client.auto_save_cookies` — the configuration in effect.
 - `client.session` — the underlying `requests.Session` / `httpx.AsyncClient`.
@@ -131,6 +133,7 @@ See [Authentication](authentication.md) for the file format.
 | Method | Returns | Guide |
 | --- | --- | --- |
 | `fetch_current_token(...)` | `TokenInfo` | [Refreshing Tokens](api/fetch-current-token.md) |
+| `update_passport()` | `str` or `None` | [Refreshing the Login Cookie](authentication.md#refreshing-the-login-cookie) |
 | `get_roles(...)` | `list[Role]` | [Listing Characters](api/get-roles.md) |
 | `redeem_code(code, ...)` | `ExchangeResult` | [Redeeming a Gift Code](api/redeem-code.md) |
 | `get_gift_history(...)` | `GiftHistoryPage` | [Checking Gift History](api/get-gift-history.md) |

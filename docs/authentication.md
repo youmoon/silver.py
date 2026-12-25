@@ -127,6 +127,27 @@ with SilverClient(cookie_file="cookies.json") as client:
 Calling `save_cookies()` without a path and without a `cookie_file` raises
 `ValueError`.
 
+## Refreshing the login cookie {: #refreshing-the-login-cookie }
+
+`passportLogin` has a sliding expiry — every request can extend your signed-in
+session. A long-running bot or script can extend it on its own with
+`update_passport()`:
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(cookie_file="cookies.json")
+
+new_passport = client.update_passport()
+print(new_passport)   # the refreshed passportLogin value
+```
+
+`update_passport()` returns the refreshed `passportLogin` value as a `str`, or
+`None` if the session has no such cookie. The call also updates `client.token`
+and mirrors the new value to `client.passport_login`, and with
+`auto_save_cookies=True` the new cookie is written back to `cookie_file`. With
+the async client, use `new_passport = await client.update_passport()`.
+
 ## Device ID (`udid`)
 
 `fetch_current_token()` sends a device ID. The client picks it in this order:
@@ -141,6 +162,7 @@ Calling `save_cookies()` without a path and without a `cookie_file` raises
 | Call | Uses |
 | --- | --- |
 | [`fetch_current_token`](api/fetch-current-token.md) | `passportLogin` cookie |
+| [`update_passport`](#refreshing-the-login-cookie) | `passportLogin` cookie |
 | [`get_roles`](api/get-roles.md) | `passportLogin` cookie |
 | [`redeem_code`](api/redeem-code.md) | game token from `client.token` — fetched automatically when missing |
 | [`get_gift_history`](api/get-gift-history.md) | game token from `client.token` — fetched automatically when missing |

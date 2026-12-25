@@ -89,6 +89,7 @@ class _BaseSilverClient:
         self.timeout = timeout
         self.session_id = str(uuid.uuid4())
         self.udid: str | None = None
+        self.passport_login: str | None = None
         self.token: TokenInfo | None = None
 
         if self.cookie_file is not None and self.cookie_file.exists():
@@ -119,7 +120,7 @@ class _BaseSilverClient:
 
     # -- Cookie helpers ----------------------------------------------------
 
-    def _get_cookie_value(self, name: str) -> str | None:
+    def _get_cookie(self, name: str) -> str | None:
         for cookie in self._cookie_jar():
             if cookie.name == name:
                 return cookie.value
@@ -127,7 +128,7 @@ class _BaseSilverClient:
 
     def _get_device_id(self, udid: str | None = None) -> str:
         return (
-            udid or self.udid or self._get_cookie_value("he_passport_device_id")
+            udid or self.udid or self._get_cookie("he_passport_device_id")
             or str(uuid.uuid4())
         )
 
@@ -147,9 +148,12 @@ class _BaseSilverClient:
                 self._set_cookie(name, value, domain=cookie_domain(name))
                 if name == "he_passport_device_id" and not self.udid:
                     self.udid = value
+                if name == "passportLogin":
+                    self.passport_login = value
 
         if passport_login:
             self._set_cookie("passportLogin", passport_login, domain=cookie_domain("passportLogin"))
+            self.passport_login = passport_login
         if device_id:
             self._set_cookie(
                 "he_passport_device_id", device_id, domain=cookie_domain("he_passport_device_id"),
@@ -199,6 +203,8 @@ class _BaseSilverClient:
             )
             if entry["name"] == "he_passport_device_id" and not self.udid:
                 self.udid = entry.get("value")
+            if entry["name"] == "passportLogin":
+                self.passport_login = entry.get("value", "")
 
     def _maybe_save_cookies(self) -> None:
         if self.auto_save_cookies and self.cookie_file is not None:

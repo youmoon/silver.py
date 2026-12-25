@@ -125,6 +125,20 @@ class SilverClient(_BaseSilverClient):
         self.token = self._parse_token_response(data)
         return self.token
 
+    def update_passport(self) -> str | None:
+        """Refresh the ``passportLogin`` cookie and return its new value.
+
+        Calls :meth:`fetch_current_token` so the server's sliding ``Set-Cookie``
+        renewal is applied and ``self.token`` is refreshed, then mirrors the
+        updated cookie to ``self.passport_login`` and saves the cookie file
+        when automatic saving is enabled. Returns the refreshed
+        ``passportLogin`` value, or ``None`` if the jar has none.
+        """
+        self.fetch_current_token()
+        self.passport_login = self._get_cookie("passportLogin")
+        self._maybe_save_cookies()
+        return self.passport_login
+
     def get_roles(self, *, role_query_scope: str = "ALL", **filters: Any) -> list[Role]:
         """Query characters linked to the authenticated Elementa account."""
         data = self._encrypted_post(

@@ -125,6 +125,27 @@ with SilverClient(cookie_file="cookies.json") as client:
 
 경로도 `cookie_file`도 없이 `save_cookies()`를 부르면 `ValueError`가 납니다.
 
+## 로그인 쿠키 갱신 {: #refreshing-the-login-cookie }
+
+`passportLogin`은 만료 시각이 요청할 때마다 늘어나는 슬라이딩 방식이라, 요청을
+보낼 때마다 로그인 세션이 연장됩니다. 오래 켜 두는 봇이나 스크립트에서는
+`update_passport()`로 세션을 따로 연장할 수 있습니다.
+
+```python
+from silverpalace import SilverClient
+
+client = SilverClient(cookie_file="cookies.json")
+
+new_passport = client.update_passport()
+print(new_passport)   # 갱신된 passportLogin 값
+```
+
+`update_passport()`는 갱신된 `passportLogin` 값을 `str`로 돌려주며, 세션에 그런
+쿠키가 없으면 `None`을 돌려줍니다. 호출하면 `client.token`도 새로 받아지고
+`client.passport_login`에도 새 값이 반영되며, `auto_save_cookies=True`이면 새 쿠키가
+`cookie_file`에 다시 저장됩니다. 비동기 클라이언트에서는 `new_passport = await
+client.update_passport()`로 부릅니다.
+
 ## 기기 ID(`udid`)
 
 `fetch_current_token()`은 기기 ID를 함께 보냅니다. 클라이언트는 아래 순서로
@@ -140,6 +161,7 @@ with SilverClient(cookie_file="cookies.json") as client:
 | 호출 | 사용하는 것 |
 | --- | --- |
 | [`fetch_current_token`](api/fetch-current-token.md) | `passportLogin` 쿠키 |
+| [`update_passport`](#refreshing-the-login-cookie) | `passportLogin` 쿠키 |
 | [`get_roles`](api/get-roles.md) | `passportLogin` 쿠키 |
 | [`redeem_code`](api/redeem-code.md) | `client.token`의 게임 토큰 — 없으면 자동으로 가져옵니다 |
 | [`get_gift_history`](api/get-gift-history.md) | `client.token`의 게임 토큰 — 없으면 자동으로 가져옵니다 |
